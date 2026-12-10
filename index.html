@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>ION LAB liên kết ion</title>
+<meta name="claude:search" content="ION LAB là mô phỏng tương tác Hóa học lớp 10 cho Bài 11 Liên kết ion. Người học chọn nguyên tử để nhường hoặc nhận electron, chạy phản ứng tạo NaCl, CaCl2, MgO, xoay tinh thể NaCl 3D và thử nóng chảy, giòn, dẫn điện, có giọng giáo viên và phụ đề theo từng bước bài giảng. Giao diện phòng thí nghiệm nền tối bên trái, bảng giáo viên bên phải.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Lab bench: dark stage on the left, teacher panel on the right. Cation violet, anion green, electron amber. */
+:root{--bg:#e9eff2;--panel:#fff;--ink:#10303d;--mute:#58717e;--line:#cdd9e0;--acc:#0b7a75;--accink:#fff;--amber:#e0a21b;--cat:#6a57d4;--ani:#27a06a;--bad:#d84a3a;--soft:#f2f6f8;--stage:#0c1f2c}
+:root:not([data-theme="light"]){color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a161d;--panel:#11252f;--ink:#e5eff3;--mute:#93abb6;--line:#24404b;--acc:#38c4b9;--accink:#06201f;--soft:#0d1e26;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a161d;--panel:#11252f;--ink:#e5eff3;--mute:#93abb6;--line:#24404b;--acc:#38c4b9;--accink:#06201f;--soft:#0d1e26;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+sup,sub{line-height:0;font-size:.7em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand b{font-size:22px;letter-spacing:.04em}.brand span{color:var(--mute);font-size:13px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+nav button{border:1px solid var(--line);background:var(--soft);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:500}
+nav button[aria-current="true"]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px 20px;max-width:1500px;margin:0 auto}
+@media (max-width:1000px){main{grid-template-columns:1fr;padding:12px 16px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.stagewrap{position:relative;background:var(--stage);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+#cv{display:block;width:100%;aspect-ratio:8/5;touch-action:none}
+#sum{position:absolute;left:5%;right:5%;bottom:5%;background:rgba(8,24,34,.94);border:1px solid #35c2b8;color:#e8f4f8;border-radius:10px;padding:14px 18px;font-size:16px;display:none}
+#sum b{color:#f0b93a}
+#doc{position:absolute;inset:0;background:var(--panel);overflow:auto;padding:16px;display:none}
+</style>
+<header>
+ <div class="brand"><b>ION LAB</b><span>Hóa học 10 · Bài 11 Liên kết ion · Kết nối tri thức</span></div>
+ <nav id="tabs" aria-label="Các cảnh mô phỏng"></nav>
+</header>
+<main>
+<section>
+ <div class="stagewrap">
+  <canvas id="cv" aria-label="Khu vực mô phỏng"></canvas>
+  <div id="sum" role="status"></div>
+  <div id="doc"></div>
+ </div>
+ <div id="ctrl" class="card" style="margin-top:12px;padding:14px 16px"></div>
+</section>
+<aside>
+<style>
+.teacher{padding:14px 16px;position:sticky;top:12px}
+.tinfo{display:flex;gap:12px;align-items:center}
+.av{width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--accink);display:grid;place-items:center;font-weight:700;flex:none;position:relative}
+.av.on::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--amber);animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.2;transform:scale(.95)}50%{opacity:1;transform:scale(1.08)}}
+.tinfo small{color:var(--mute);display:block;font-size:12px}
+.tinfo h2{margin:0;font-size:17px;line-height:1.25;text-wrap:balance}
+#cap{margin:12px 0;padding:12px 14px;background:var(--soft);border-radius:10px;font-size:16px;min-height:96px;border-left:4px solid var(--amber)}
+#cap span{opacity:.5}#cap span.cur{opacity:1;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.btn.big{padding:10px 16px;font-size:16px}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.off,.btn.off:hover{background:#9aa6ad;border-color:#9aa6ad;color:#eef2f4;cursor:not-allowed}
+.box{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.box h3{margin:0 0 4px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+#ans{display:none;margin-top:6px;padding:8px 10px;background:var(--soft);border-radius:8px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:13px}
+#list{max-height:260px;overflow:auto;margin-top:6px}
+#list button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+#list button.on{background:var(--soft);font-weight:600;color:var(--acc)}
+#list .g{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:8px 6px 2px}
+#note{font-size:12px;color:var(--mute);margin-top:8px}
+.prog{height:4px;background:var(--line);border-radius:4px;margin:10px 0 0;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+</style>
+<div class="card teacher">
+ <div class="tinfo"><div class="av" id="av">GV</div><div><small id="stepno">Bài giảng chưa bắt đầu</small><h2 id="steptitle">Giáo viên hướng dẫn</h2></div></div>
+ <div class="prog"><i id="prog"></i></div>
+ <div id="cap">Bấm “Bắt đầu bài giảng” để nghe giáo viên giảng và xem mô phỏng chạy theo. Bạn cũng có thể bỏ qua và tự thao tác ở từng cảnh.</div>
+ <div class="row">
+  <button class="btn pri big" id="start">Bắt đầu bài giảng</button>
+  <button class="btn" id="prev" aria-label="Bước trước">◀</button>
+  <button class="btn" id="play" aria-label="Phát hoặc tạm dừng">▶ Phát</button>
+  <button class="btn" id="next" aria-label="Bước sau">▶|</button>
+ </div>
+ <div class="row" style="margin-top:10px;font-size:13px">
+  <label><input type="checkbox" id="voice" checked> Giọng đọc</label>
+  <button class="btn" id="vtest">🔊 Thử giọng</button><select id="voicesel" aria-label="Chọn giọng"></select>
+  <label>Tốc độ <input type="range" id="rate" min="0.8" max="1.3" step="0.05" value="1" style="width:80px"></label>
+ </div>
+ <div id="vnote" style="font-size:12px;color:var(--mute);margin-top:6px"></div>
+ <div class="box"><h3>Học sinh làm</h3><div id="hs">–</div></div>
+ <div class="box"><h3>Câu hỏi cho lớp</h3><div id="q">–</div><button class="btn" id="ansbtn" style="margin-top:6px;display:none">Xem đáp án</button><div id="ans"></div></div>
+ <div id="note"></div>
+ <details><summary>Thao tác trên màn hình (cho giáo viên)</summary><div id="sim" style="font-size:13px;margin-top:4px">–</div></details>
+ <details><summary>Danh sách 30 bước</summary><div id="list"></div></details>
+</div>
+</aside>
+</main>
+<script>
+const STEPS=[{"id": 1, "hd": "HĐ1 – Mở đầu", "scene": 0, "phut": 2, "title": "Hai chất quen thuộc", "say": "Chào các em. Hôm nay chúng ta học Bài 11: Liên kết ion. Trước hết, các em quan sát hai chất trên màn hình. Sodium là kim loại mềm, nóng chảy ở khoảng 98 độ C. Chlorine là chất khí độc, màu vàng lục.", "do": ["goto:0", "intro:1"], "doAt": 0, "wait": 2, "sim": "Cảnh mở đầu: thẻ Na (kim loại mềm, t°nc ≈ 98 °C) và thẻ Cl₂ (khí vàng lục, độc).", "hs": "Quan sát, ghi nhanh đặc điểm của hai chất.", "q": "", "a": "", "note": "Chỉ chiếu hình/video, không làm thí nghiệm Na + Cl₂ thật vì nguy hiểm."}, {"id": 2, "hd": "HĐ1 – Mở đầu", "scene": 0, "phut": 3, "title": "Câu hỏi mở đầu", "say": "Vậy mà khi hai chất này gặp nhau, ta thu được muối ăn. Đó là chất rắn màu trắng, nóng chảy tới 801 độ C, và dẫn điện khi nóng chảy hoặc khi hòa tan trong nước. Yếu tố nào bên trong muối ăn gây ra những tính chất đó? Các em ghi dự đoán vào Phiếu học tập số 1: electron của sodium sẽ đi đâu, và các hạt tạo thành giữ nhau bằng lực nào?", "do": ["intro:2"], "doAt": 0, "wait": 10, "sim": "Hiện mũi tên phản ứng Na + Cl₂ → tinh thể NaCl (xoay 3D), kèm t°nc 801 °C và nhãn “dẫn điện khi nóng chảy / tan trong nước”.", "hs": "Mỗi HS ghi dự đoán và lí do vào Phiếu học tập số 1 (3 phút).", "q": "Electron của Na đi đâu? Các hạt tạo thành giữ nhau bằng lực nào?", "a": "Dự kiến: Na nhường electron cho Cl; tạo ra các hạt mang điện; chúng hút nhau vì trái dấu. Chưa kết luận đúng/sai.", "note": "GV mời 2–3 HS nêu dự đoán."}, {"id": 3, "hd": "HĐ1 – Mở đầu", "scene": 0, "phut": 3, "title": "Nhớ lại quy tắc octet", "say": "Các em nhớ lại Bài 10: nguyên tử có xu hướng đạt cấu hình electron bền vững của khí hiếm, thường là 8 electron ở lớp ngoài cùng. Đó là quy tắc octet. Để biết ai dự đoán đúng, chúng ta cùng vào phòng thí nghiệm ION LAB.", "do": ["intro:3"], "doAt": 0, "wait": 3, "sim": "Hiện sơ đồ ba khí hiếm He, Ne, Ar với lớp ngoài cùng 2 hoặc 8 electron.", "hs": "Nhắc lại quy tắc octet.", "q": "Quy tắc octet nói gì?", "a": "Nguyên tử có xu hướng nhường, nhận hoặc góp chung electron để có 8 electron lớp ngoài cùng (2 với He) giống khí hiếm.", "note": "Liên hệ Bài 10."}, {"id": 4, "hd": "HĐ2.1 – Sự tạo thành ion", "scene": 1, "phut": 2, "title": "Nguyên tử sodium", "say": "Cảnh 1. Chọn nguyên tử sodium. Hạt nhân có 11 proton, 12 neutron, và 11 electron chuyển động trên ba lớp. Các em thấy lớp ngoài cùng chỉ có một electron. Nút Nhận electron màu xám vì sodium là kim loại, chỉ có xu hướng nhường electron.", "do": ["goto:1", "pick:Na"], "doAt": 0, "wait": 2, "sim": "Cảnh 1: chọn Na → hạt nhân gồm 11 proton (cầu vàng dấu +) và 12 neutron (cầu xanh), 11 electron (cầu cam dấu −) xếp 2–8–1; chú giải bên phải 11 = 11 = 12; nút “Nhận e” chuyển xám, màn hình giải thích: Na là kim loại nên không nhận thêm e.", "hs": "Đếm số electron lớp ngoài cùng.", "q": "Na có mấy electron ở lớp ngoài cùng?", "a": "1 electron.", "note": ""}, {"id": 5, "hd": "HĐ2.1 – Sự tạo thành ion", "scene": 1, "phut": 2, "title": "Sodium nhường electron", "say": "Nếu sodium nhường electron này đi, lớp thứ hai trở thành lớp ngoài cùng với 8 electron, giống khí hiếm neon. Các em bấm nút Nhường electron.", "do": ["strip:1"], "doAt": 1, "wait": 2, "sim": "Bấm “Nhường e”: electron lớp ngoài cùng bay ra bể e⁻ tự do; vòng sáng xanh báo “cấu hình bền”; chú giải đổi 11 p, 10 e, điện tích +1.", "hs": "Tự bấm nút trên thiết bị của nhóm và quan sát bảng thông tin.", "q": "", "a": "", "note": ""}, {"id": 6, "hd": "HĐ2.1 – Sự tạo thành ion", "scene": 1, "phut": 2, "title": "Cation sodium", "say": "Lúc này ion có 11 proton nhưng chỉ còn 10 electron, nên mang điện tích một cộng. Đó là cation sodium. Điện tích của ion bằng số electron mà nguyên tử đã nhường. Bây giờ cả hai nút đều màu xám: muốn nhường thêm phải lấy electron lớp trong, cần năng lượng rất lớn, nên mô phỏng dừng ở đúng trường hợp này.", "do": [], "doAt": 0, "wait": 3, "sim": "Giữ nguyên Na⁺: cả hai nút “Nhường e” và “Nhận e” màu xám; khung giải thích hiện trên màn hình nêu lí do dừng (đã đạt cấu hình bền của Ne).", "hs": "Ghi vào Phiếu học tập số 2 hàng Na.", "q": "Na⁺ có mấy proton, mấy electron?", "a": "11 proton, 10 electron.", "note": "Công thức: M → Mⁿ⁺ + ne."}, {"id": 7, "hd": "HĐ2.1 – Sự tạo thành ion", "scene": 1, "phut": 2, "title": "Magnesium và aluminium", "say": "Với magnesium, lớp ngoài cùng có hai electron. Nhường hai electron, ta được cation magnesium mang điện tích hai cộng, cấu hình cũng giống neon. Aluminium nhường ba electron thành cation aluminium ba cộng.", "do": ["pick:Mg", "strip:2"], "doAt": 0, "wait": 3, "sim": "Chọn Mg → nhường 2 e → Mg²⁺ (giống Ne); sau 2 e các nút chuyển xám kèm giải thích. Gợi ý HS tự thử Al nhường 3 e.", "hs": "Làm hàng Mg, Al trong Phiếu học tập số 2.", "q": "Vì sao Mg chỉ nhường 2 e mà không nhường 3 e?", "a": "Sau khi nhường 2 e đã đạt cấu hình bền của Ne; muốn lấy thêm phải lấy từ lớp trong, rất bền, cần năng lượng rất lớn.", "note": "Mô phỏng chặn thao tác và báo lí do."}, {"id": 8, "hd": "HĐ2.1 – Sự tạo thành ion", "scene": 1, "phut": 2, "title": "Chlorine nhận electron", "say": "Bây giờ sang phi kim. Chlorine có 7 electron ở lớp ngoài cùng, nên nút Nhường electron màu xám. Nhận thêm một electron, lớp ngoài cùng có 8 electron, giống khí hiếm argon. Ta được anion chloride mang điện tích một trừ.", "do": ["pick:Cl", "gain:1"], "doAt": 1, "wait": 3, "sim": "Chọn Cl → nút “Nhường e” xám (phi kim); bấm “Nhận e”: electron bay vào lớp ngoài → Cl⁻ (2–8–8, giống Ar); chú giải 17 p, 18 e, 18 n; nút “Nhận e” chuyển xám kèm giải thích dừng.", "hs": "Ghi hàng Cl.", "q": "Cl⁻ có mấy proton, mấy electron?", "a": "17 proton, 18 electron.", "note": "Công thức: X + ne → Xⁿ⁻."}, {"id": 9, "hd": "HĐ2.1 – Sự tạo thành ion", "scene": 1, "phut": 1, "title": "Oxygen và các phi kim khác", "say": "Oxygen có 6 electron ngoài cùng nên nhận hai electron, tạo anion oxide hai trừ, giống neon. Các em tự thử với fluorine và sulfur, rồi hoàn thành bảng ở Phiếu học tập số 2.", "do": ["pick:O", "gain:2"], "doAt": 0, "wait": 12, "sim": "Chọn O → nhận 2 e → O²⁻ (giống Ne), sau đó các nút xám. HS tự thử F, S, Br; thử bấm nút xám để thấy lời giải thích nhấp nháy.", "hs": "Hoàn thành Phiếu học tập số 2 (7 nguyên tử).", "q": "", "a": "Đáp án bảng tham chiếu ở sheet “Dữ liệu tham chiếu”.", "note": ""}, {"id": 10, "hd": "HĐ2.1 – Sự tạo thành ion", "scene": 1, "phut": 1, "title": "Chốt kiến thức về ion", "say": "Tóm lại: nguyên tử nhường electron tạo cation, nhận electron tạo anion. Điện tích ion bằng số electron nhường hoặc nhận, và ion bền vì có cấu hình electron của khí hiếm gần nhất.", "do": ["summary:1"], "doAt": 0, "wait": 3, "sim": "Hiện khung tổng kết: M → Mⁿ⁺ + ne; X + ne → Xⁿ⁻.", "hs": "Ghi kết luận vào vở.", "q": "", "a": "", "note": "Em có biết: còn có ion đa nguyên tử như NH₄⁺, OH⁻, NO₃⁻, SO₄²⁻, PO₄³⁻."}, {"id": 11, "hd": "HĐ2.2 – Sự hình thành liên kết ion", "scene": 2, "phut": 2, "title": "Sodium gặp chlorine", "say": "Khi cation và anion gặp nhau thì sao? Sang Cảnh 2. Chọn sodium và chlorine, rồi bấm Bắt đầu phản ứng.", "do": ["goto:2", "pair:Na,Cl"], "doAt": 0, "wait": 2, "sim": "Cảnh 2: chọn cặp Na–Cl; hai nguyên tử đặt xa nhau, nút “Bắt đầu phản ứng” sáng.", "hs": "Chuẩn bị Phiếu học tập số 3.", "q": "", "a": "", "note": ""}, {"id": 12, "hd": "HĐ2.2 – Sự hình thành liên kết ion", "scene": 2, "phut": 3, "title": "Hình thành liên kết ion trong NaCl", "say": "Các em thấy electron ngoài cùng của sodium chuyển sang chlorine. Sodium thành cation, chlorine thành anion. Hai ion mang điện trái dấu hút nhau bằng lực hút tĩnh điện và dừng lại ở khoảng cách cân bằng. Lực hút ấy chính là liên kết ion, ta được sodium chloride.", "do": ["react"], "doAt": 0, "wait": 4, "sim": "Electron chuyển từ Na sang Cl; nguyên tử đổi màu thành ion; mũi tên lực hút; hiện công thức NaCl và tổng điện tích +1 −1 = 0.", "hs": "Viết quá trình tạo NaCl vào Phiếu học tập số 3.", "q": "Hạt nào mang điện dương, hạt nào mang điện âm? Chúng giữ nhau bằng lực gì?", "a": "Na⁺ mang điện dương, Cl⁻ mang điện âm; giữ nhau bằng lực hút tĩnh điện.", "note": "Na → Na⁺ + 1e; Cl + 1e → Cl⁻; Na⁺ + Cl⁻ → NaCl."}, {"id": 13, "hd": "HĐ2.2 – Sự hình thành liên kết ion", "scene": 2, "phut": 2, "title": "Calcium chloride", "say": "Với calcium, mỗi nguyên tử calcium nhường hai electron, nhưng mỗi nguyên tử chlorine chỉ nhận một. Vì vậy cần hai nguyên tử chlorine cho một nguyên tử calcium, tạo ra calcium chloride, tỉ lệ ion một hai.", "do": ["pair:Ca,Cl", "react"], "doAt": 0, "wait": 4, "sim": "Chọn Ca–Cl: 1 nguyên tử Ca ở giữa, 2 nguyên tử Cl hai bên; 2 electron chuyển đi; hiện CaCl₂, tỉ lệ 1 : 2.", "hs": "Ghi tỉ lệ ion.", "q": "Vì sao cần 2 nguyên tử Cl cho 1 nguyên tử Ca?", "a": "Ca nhường 2 e, mỗi Cl chỉ nhận 1 e.", "note": "Ca → Ca²⁺ + 2e; 2×(Cl + 1e → Cl⁻)."}, {"id": 14, "hd": "HĐ2.2 – Sự hình thành liên kết ion", "scene": 2, "phut": 2, "title": "Magnesium oxide và sodium oxide", "say": "Magnesium nhường hai, oxygen nhận hai nên tỉ lệ một một, ta có magnesium oxide. Còn sodium chỉ nhường một, oxygen nhận hai, nên cần hai sodium cho một oxygen, ta được sodium oxide. Quy tắc chung: số electron nhường bằng số electron nhận, nên tổng điện tích của hợp chất bằng không.", "do": ["pair:Mg,O", "react", "wait:2600", "pair:Na,O", "react"], "doAt": 0, "wait": 10, "sim": "Lần lượt chạy Mg–O (1 : 1, MgO) rồi Na–O (2 : 1, Na₂O); hiện thanh cân bằng điện tích.", "hs": "Hoàn thành bảng Phiếu học tập số 3 (Na–Cl, Ca–Cl, Mg–O, Na–O).", "q": "Tổng điện tích của hợp chất ion bằng bao nhiêu?", "a": "Bằng 0 (hợp chất trung hòa về điện).", "note": ""}, {"id": 15, "hd": "HĐ2.2 – Sự hình thành liên kết ion", "scene": 2, "phut": 2, "title": "Hai nguyên tử chlorine", "say": "Thử với hai nguyên tử chlorine. Cả hai đều muốn nhận electron, không nguyên tử nào chịu nhường, nên không có liên kết ion. Trường hợp này sẽ được học ở Bài 12, liên kết cộng hóa trị.", "do": ["pair:Cl,Cl", "react"], "doAt": 0, "wait": 3, "sim": "Cl–Cl: electron không chuyển; mũi tên bị gạch chéo; thông báo “Không tạo liên kết ion”.", "hs": "Nêu nhận xét.", "q": "Vì sao Cl–Cl không tạo liên kết ion?", "a": "Cả hai đều là phi kim có xu hướng nhận electron, không có nguyên tử nhường.", "note": "Dẫn sang Bài 12."}, {"id": 16, "hd": "HĐ2.2 – Sự hình thành liên kết ion", "scene": 2, "phut": 2, "title": "Chốt khái niệm liên kết ion", "say": "Kết luận: liên kết ion được hình thành bởi lực hút tĩnh điện giữa các ion mang điện tích trái dấu. Liên kết này thường tạo thành giữa kim loại điển hình và phi kim điển hình. Hợp chất tạo nên từ các ion gọi là hợp chất ion.", "do": ["summary:2"], "doAt": 0, "wait": 3, "sim": "Khung kết luận khái niệm liên kết ion và hợp chất ion.", "hs": "Chép khái niệm.", "q": "", "a": "", "note": "Lưu ý: liên kết ion không phải “que nối” giữa hai nguyên tử mà là lực hút giữa các ion."}, {"id": 17, "hd": "HĐ2.3 – Tinh thể NaCl", "scene": 3, "phut": 3, "title": "Từ hợp chất đến tinh thể", "say": "Trong thực tế, không có phân tử sodium chloride riêng lẻ. Hàng tỉ ion xếp thành tinh thể. Cảnh 3 dựng tinh thể từng lớp một. Các em chú ý cách các ion được sắp xếp.", "do": ["goto:3", "crystalReset", "crystalBuild"], "doAt": 0, "wait": 4, "sim": "Cảnh 3: mạng 3×3×3 được dựng lần lượt lớp 1 → 2 → 3, tự xoay chậm.", "hs": "Quan sát cách xếp các ion.", "q": "", "a": "", "note": ""}, {"id": 18, "hd": "HĐ2.3 – Tinh thể NaCl", "scene": 3, "phut": 2, "title": "Hình dạng và cách sắp xếp", "say": "Hãy xoay mô hình. Tinh thể có dạng khối lập phương. Ion sodium và ion chloride xếp xen kẽ luân phiên, đều đặn theo cả ba phương trong không gian. Lưu ý ion chloride có kích thước lớn hơn ion sodium.", "do": ["crystalMode:solid", "crystalRotate:1"], "doAt": 0, "wait": 5, "sim": "Mô hình đặc, kích thước ion theo tỉ lệ thật (Cl⁻ lớn hơn Na⁺); cho phép kéo chuột để xoay.", "hs": "Trả lời Phiếu học tập số 4, câu 1a, 1b.", "q": "Tinh thể NaCl có dạng khối gì? Các ion phân bố thế nào?", "a": "Khối lập phương; ion dương và ion âm xen kẽ luân phiên, đều đặn.", "note": "Bán kính: Na⁺ nhỏ hơn Cl⁻."}, {"id": 19, "hd": "HĐ2.3 – Tinh thể NaCl", "scene": 3, "phut": 2, "title": "Sáu ion trái dấu gần nhất", "say": "Bây giờ bấm vào ion sodium ở giữa. Sáng lên là sáu ion chloride gần nhất: một ở trên, một ở dưới và bốn ở xung quanh, tạo thành hình bát diện. Ngược lại, mỗi ion chloride cũng được bao quanh bởi sáu ion sodium.", "do": ["crystalMode:solid", "crystalSelectCenter"], "doAt": 1, "wait": 5, "sim": "Chọn ion Na⁺ trung tâm: 6 ion Cl⁻ gần nhất sáng lên, nối bằng đường nét đứt tạo hình bát diện; các ion khác mờ đi.", "hs": "Trả lời Phiếu học tập số 4, câu 1c.", "q": "Xung quanh mỗi ion có bao nhiêu ion ngược dấu gần nhất?", "a": "6 ion.", "note": "Ion ở rìa mô hình có ít hơn 6 lân cận vì mô hình bị cắt."}, {"id": 20, "hd": "HĐ2.3 – Tinh thể NaCl", "scene": 3, "phut": 2, "title": "Lực hút và lực đẩy", "say": "Nếu ẩn các ion sodium, các em thấy các ion chloride cùng dấu không chạm vào nhau. Ion cùng dấu đẩy nhau, ion trái dấu hút nhau. Hai lực này cân bằng, tạo nên mạng tinh thể bền vững.", "do": ["crystalMode:solid", "crystalHide:Na"], "doAt": 0, "wait": 5, "sim": "Ẩn Na⁺: chỉ còn Cl⁻ cách nhau, không chạm nhau.", "hs": "Nhận xét về các ion cùng dấu.", "q": "Vì sao các ion cùng dấu không chạm nhau?", "a": "Chúng đẩy nhau; lực hút giữa ion trái dấu cân bằng với lực đẩy.", "note": ""}, {"id": 21, "hd": "HĐ2.3 – Tinh thể NaCl", "scene": 3, "phut": 3, "title": "Mô hình rỗng và lắp ráp", "say": "Chuyển sang mô hình rỗng, giống Hình 11.1b trong sách giáo khoa. Mỗi quả cầu là một ion, mỗi que nối chỉ vị trí hai ion lân cận. Mô hình ba nhân ba nhân ba có 27 quả cầu, gồm 13 ion sodium và 14 ion chloride, cùng 54 que nối. Các nhóm hãy lắp mô hình thật rồi so sánh với mô phỏng.", "do": ["crystalHide:none", "crystalMode:open"], "doAt": 0, "wait": 15, "sim": "Mô hình rỗng: 27 quả cầu (13 Na⁺, 14 Cl⁻) và 54 que nối; bộ đếm hiển thị số liệu.", "hs": "Mỗi nhóm lắp mô hình tinh thể NaCl; xác định ion ở giữa và 6 ion trái dấu bao quanh.", "q": "Cần bao nhiêu quả cầu và que nối?", "a": "27 quả cầu (13 + 14) và 54 que nối.", "note": "GV đối chiếu với bộ mô hình thực tế của trường."}, {"id": 22, "hd": "HĐ2.4 – Tính chất hợp chất ion", "scene": 4, "phut": 3, "title": "Nhiệt độ nóng chảy", "say": "Cảnh 4. Kéo thanh nhiệt độ lên. Các ion dao động mạnh dần, nhưng mạng tinh thể vẫn giữ vững cho đến 801 độ C thì mới sụp đổ và muối nóng chảy. Lực hút tĩnh điện giữa các ion trái dấu rất mạnh, nên hợp chất ion là chất rắn, khó nóng chảy, khó bay hơi. Với magnesium oxide, ion mang điện tích hai nên lực hút còn mạnh hơn, nhiệt độ nóng chảy lên tới 2852 độ C.", "do": ["goto:4", "tab:melt", "melt:go"], "doAt": 0, "wait": 5, "sim": "Tab “Nhiệt độ”: thanh trượt 25 → 3000 °C tự chạy; NaCl nóng chảy tại 801 °C; so sánh MgO tại 2852 °C trên thang.", "hs": "Ghi vào Phiếu học tập số 5; trả lời câu hỏi 6a (SGK tr.54).", "q": "Vì sao muối ăn nóng chảy ở nhiệt độ cao (801 °C)?", "a": "Lực hút tĩnh điện giữa các ion trái dấu rất mạnh.", "note": ""}, {"id": 23, "hd": "HĐ2.4 – Tính chất hợp chất ion", "scene": 4, "phut": 2, "title": "Vì sao tinh thể giòn", "say": "Bây giờ tác dụng một lực mạnh. Một lớp ion bị trượt đi, các ion cùng dấu bị đặt đối diện nhau và đẩy nhau, nên tinh thể vỡ ra. Vì vậy tinh thể muối cứng nhưng giòn.", "do": ["tab:shear", "shear:go"], "doAt": 0, "wait": 3, "sim": "Tab “Tác dụng lực”: một lớp ion trượt nửa ô mạng, mũi tên đẩy giữa các ion cùng dấu, tinh thể nứt vỡ.", "hs": "Nhận xét.", "q": "Vì sao tinh thể ion cứng nhưng giòn?", "a": "Khi lớp ion trượt, các ion cùng dấu đối diện nhau, đẩy nhau làm vỡ tinh thể.", "note": "Hiệu ứng nứt chỉ mang tính minh họa."}, {"id": 24, "hd": "HĐ2.4 – Tính chất hợp chất ion", "scene": 4, "phut": 3, "title": "Khả năng dẫn điện", "say": "Thử khả năng dẫn điện của bốn mẫu. Muối rắn: ion bị giữ cố định ở các nút mạng, đèn không sáng. Muối nóng chảy: ion chuyển động tự do, đèn sáng. Dung dịch muối: khi tan trong nước, ion tách khỏi mạng tinh thể và chuyển động tự do, đèn sáng. Dung dịch đường: chỉ có phân tử trung hòa, đèn không sáng.", "do": ["tab:cond", "cond:solid", "wait:3500", "cond:melt", "wait:3500", "cond:solution", "wait:3500", "cond:sugar"], "doAt": 0, "wait": 3, "sim": "Tab “Thử dẫn điện”: lần lượt NaCl rắn (đèn tắt), NaCl nóng chảy (đèn sáng, ion trôi về hai điện cực), dung dịch NaCl (đèn sáng), dung dịch đường (đèn tắt).", "hs": "Hoàn thành bảng Phiếu học tập số 5.", "q": "Hợp chất ion dẫn điện trong trường hợp nào? Vì sao?", "a": "Khi nóng chảy hoặc tan trong nước, vì khi đó ion chuyển động tự do; ở trạng thái rắn thì không.", "note": ""}, {"id": 25, "hd": "HĐ2.4 – Tính chất hợp chất ion", "scene": 4, "phut": 3, "title": "Thí nghiệm thật", "say": "Giờ các nhóm làm thí nghiệm thật bằng dụng cụ thử tính dẫn điện với dung dịch nước đường, muối ăn khan và dung dịch muối ăn bão hòa. Nhớ rửa chân kim loại bằng nước cất giữa các lần thử, và so sánh kết quả với mô phỏng.", "do": ["tab:cond", "cond:solid"], "doAt": 0, "wait": 20, "sim": "Giữ tab “Thử dẫn điện” để HS đối chiếu với thí nghiệm thật.", "hs": "Làm thí nghiệm theo SGK tr.54; ghi hiện tượng.", "q": "Trường hợp nào đèn sáng?", "a": "Chỉ dung dịch muối ăn bão hòa.", "note": "An toàn: rửa chân kim loại bằng nước cất; không để dung dịch dính tay, mắt."}, {"id": 26, "hd": "HĐ2.4 – Tính chất hợp chất ion", "scene": 4, "phut": 2, "title": "Trở lại câu hỏi mở đầu", "say": "Quay lại câu hỏi đầu giờ. Tính chất đặc biệt của muối ăn là do bên trong có các ion liên kết với nhau bằng lực hút tĩnh điện mạnh, xếp thành mạng tinh thể. Hợp chất ion thường là chất rắn, khó nóng chảy, giòn, và dẫn điện khi nóng chảy hoặc tan trong nước.", "do": ["summary:3"], "doAt": 0, "wait": 3, "sim": "Khung kết luận về tính chất hợp chất ion.", "hs": "Ghi kết luận; đối chiếu với dự đoán ở Phiếu học tập số 1.", "q": "", "a": "", "note": ""}, {"id": 27, "hd": "HĐ3 – Luyện tập", "scene": 5, "phut": 17, "title": "Luyện tập và tự kiểm tra", "say": "Phần luyện tập. Các em làm Phiếu học tập số 6 cá nhân trong mười phút, sau đó kiểm tra từng bài trong chế độ Kiểm tra của ION LAB và thảo luận với nhóm về chỗ sai.", "do": ["goto:5", "sub:quiz"], "doAt": 0, "wait": 6, "sim": "Cảnh 5 – tab “Luyện tập”: 6 câu có chấm đúng/sai và giải thích.", "hs": "Làm Bài 1–6 (Phiếu học tập số 6), đối chiếu bằng chế độ Kiểm tra.", "q": "Xem 6 bài ở sheet “Phiếu và đáp án”.", "a": "Xem đáp án ở sheet “Phiếu và đáp án”.", "note": "Lỗi thường gặp: nhầm dấu điện tích; quên hệ số 2 của Cl; sai cấu hình Mg²⁺/S²⁻."}, {"id": 28, "hd": "HĐ4 – Vận dụng", "scene": 5, "phut": 5, "title": "Muối ăn và ion sodium", "say": "Bài toán thực tiễn. Ion sodium giúp điều hòa huyết áp, nhưng nạp quá nhiều sẽ hại tim mạch và thận. Khuyến cáo nạp từ 500 đến dưới 2300 miligam sodium mỗi ngày. Một người ăn 5 gam muối mỗi ngày thì có vượt giới hạn không? Khối lượng sodium bằng 5 nhân 23 chia 58,5, khoảng 1,97 gam, tức khoảng 1966 miligam. Con số này nằm trong giới hạn cho phép, chưa tính sodium từ các thực phẩm khác.", "do": ["sub:salt"], "doAt": 0, "wait": 3, "sim": "Tab “Muối ăn và Na⁺”: thanh trượt khối lượng muối (mặc định 5,0 g) → hiện số mg Na và vị trí trên thang 500–2300 mg.", "hs": "Tính cá nhân rồi đối chiếu.", "q": "5,0 g muối ăn chứa bao nhiêu mg Na⁺? Có vượt giới hạn không?", "a": "5,0 × 23 / 58,5 ≈ 1,97 g ≈ 1966 mg; nằm trong khoảng 500–2300 mg nên chưa vượt.", "note": "Lưu ý đổi g → mg; M(NaCl) = 58,5 g/mol."}, {"id": 29, "hd": "HĐ4 – Vận dụng", "scene": 5, "phut": 5, "title": "Giới hạn của mô phỏng", "say": "Cuối cùng, hãy nhìn lại mô phỏng một cách phê phán. Electron không đơn giản nhảy từ nguyên tử này sang nguyên tử kia, ion không phải những quả cầu cứng, và hiệu ứng ánh sáng chỉ để minh họa. Mô hình giúp ta thấy quy luật, nhưng cần thận trọng khi suy ra kết luận về thực tế. Mỗi nhóm hãy nêu ít nhất một giới hạn của mô phỏng.", "do": ["sub:limit"], "doAt": 0, "wait": 10, "sim": "Tab “Giới hạn mô phỏng”: danh sách 3 giới hạn để nhóm đối chiếu.", "hs": "Thảo luận nhóm 2 phút, ghi vào Phiếu học tập số 6.", "q": "Mô phỏng này đơn giản hóa điều gì so với thực tế?", "a": "Sự chuyển electron nhiều giai đoạn; ion không phải quả cầu cứng; hiệu ứng ánh sáng chỉ minh họa; không thể hiện đầy đủ dao động nhiệt và năng lượng.", "note": ""}, {"id": 30, "hd": "HĐ4 – Vận dụng", "scene": 5, "phut": 5, "title": "Đánh giá cuối giờ", "say": "Các em làm Phiếu kiểm tra ba câu trong bốn phút và nộp trước khi ra về. Về nhà, hoàn thiện báo cáo nhóm, làm bài tập sách giáo khoa và đọc trước Bài 12: Liên kết cộng hóa trị. Cảm ơn các em.", "do": ["sub:test"], "doAt": 0, "wait": 0, "sim": "Tab “Phiếu kiểm tra”: 3 câu ngắn của Phụ lục.", "hs": "Làm Phiếu kiểm tra cá nhân (4 phút).", "q": "Xem 3 câu ở sheet “Phiếu và đáp án”.", "a": "Xem đáp án ở sheet “Phiếu và đáp án”.", "note": "GV thu phiếu để phân tích mức độ đạt."}];
+</script>
+<script>
+'use strict';
+const W=960,H=600,FF='"Be Vietnam Pro",system-ui,sans-serif';
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let K=1,DPR=1,T=0,scene=0,timers=[];
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const COL={cat:'#8d79f0',catD:'#5b48c4',ani:'#34c27f',aniD:'#1d8d58',neu:'#8fa6b3',el:'#f4b92a',force:'#ff6b57',txt:'#e8f4f8',dim:'#8fb0c0'};
+function html(s){return String(s).replace(/\^\{([^}]*)\}/g,'<sup>$1</sup>').replace(/_\{([^}]*)\}/g,'<sub>$1</sub>');}
+function after(ms,fn){const id=setTimeout(fn,ms);timers.push(id);return id;}
+function clearTimers(){timers.forEach(clearTimeout);timers=[];}
+function resize(){const r=cv.getBoundingClientRect();DPR=window.devicePixelRatio||1;K=r.width/W;cv.width=Math.round(r.width*DPR);cv.height=Math.round(r.width*H/W*DPR);}
+function runs(s){return s.split(/(\^\{[^}]*\}|_\{[^}]*\})/).filter(Boolean).map(p=>p.startsWith('^{')?{t:p.slice(2,-1),m:'sup'}:p.startsWith('_{')?{t:p.slice(2,-1),m:'sub'}:{t:p,m:''});}
+function drawChem(s,x,y,size,color,align,weight){
+  align=align||'center';weight=weight||'600';const rs=runs(s);ctx.save();ctx.fillStyle=color;ctx.textBaseline='alphabetic';
+  let tot=0;const ws=rs.map(r=>{ctx.font=weight+' '+(r.m?size*.62:size)+'px '+FF;const w=ctx.measureText(r.t).width;tot+=w;return w;});
+  let cx=align==='center'?x-tot/2:align==='right'?x-tot:x;
+  rs.forEach((r,i)=>{ctx.font=weight+' '+(r.m?size*.62:size)+'px '+FF;const dy=r.m==='sup'?-size*.38:r.m==='sub'?size*.2:0;ctx.fillText(r.t,cx,y+dy);cx+=ws[i];});
+  ctx.restore();return tot;}
+function drawBg(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#10293a');g.addColorStop(1,'#091a26');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,.04)';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<=W;x+=40){ctx.moveTo(x,0);ctx.lineTo(x,H);}for(let y=0;y<=H;y+=40){ctx.moveTo(0,y);ctx.lineTo(W,y);}ctx.stroke();}
+function ball(x,y,r,c1,c2,alpha){ctx.save();if(alpha!==undefined)ctx.globalAlpha=alpha;const g=ctx.createRadialGradient(x-r*.35,y-r*.38,r*.1,x,y,r);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.restore();}
+function eDot(x,y,r){ball(x,y,r,'#fff3c4',COL.el);}
+function label(s,x,y,size,color,align,weight){return drawChem(s,x,y,size||16,color||COL.txt,align,weight);}
+function pill(x,y,w,h,fill,stroke){ctx.save();ctx.fillStyle=fill;ctx.strokeStyle=stroke||'transparent';ctx.beginPath();ctx.roundRect(x,y,w,h,10);ctx.fill();if(stroke)ctx.stroke();ctx.restore();}
+
+/* ---- dữ liệu nguyên tố ---- */
+const EL={
+ Li:{z:3,sh:[2,1],q:1,vn:'lithium'},Be:{z:4,sh:[2,2],q:2,vn:'beryllium'},Na:{z:11,sh:[2,8,1],q:1,vn:'sodium'},Mg:{z:12,sh:[2,8,2],q:2,vn:'magnesium'},
+ Al:{z:13,sh:[2,8,3],q:3,vn:'aluminium'},K:{z:19,sh:[2,8,8,1],q:1,vn:'potassium'},Ca:{z:20,sh:[2,8,8,2],q:2,vn:'calcium'},
+ O:{z:8,sh:[2,6],q:-2,vn:'oxygen',an:'oxide'},F:{z:9,sh:[2,7],q:-1,vn:'fluorine',an:'fluoride'},S:{z:16,sh:[2,8,6],q:-2,vn:'sulfur',an:'sulfide'},
+ Cl:{z:17,sh:[2,8,7],q:-1,vn:'chlorine',an:'chloride'},Br:{z:35,sh:[2,8,18,7],q:-1,vn:'bromine',an:'bromide'}};
+const NOBLE={2:'He',10:'Ne',18:'Ar',36:'Kr'};
+const SUBS=[['1s',2],['2s',2],['2p',6],['3s',2],['3p',6],['4s',2],['3d',10],['4p',6]];
+function config(n){let s='';for(const [k,c] of SUBS){if(n<=0)break;const t=Math.min(c,n);s+=k+'^{'+t+'}';n-=t;}return s;}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const shellR=(k,sc)=>(34+26*k)*sc;
+function ePos(x,y,sc,k,i,c,tm){const a=(i/c)*Math.PI*2+tm*(0.7/(k+1))+k*0.7;return [x+shellR(k,sc)*Math.cos(a),y+shellR(k,sc)*Math.sin(a)];}
+function drawAtom(x,y,sc,shells,z,q,tm,re){
+  re=re||Math.max(3.2,5*sc);const tot=sum(shells);
+  shells.forEach((c,k)=>{ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,shellR(k,sc),0,7);ctx.stroke();});
+  const noble=!!NOBLE[tot]&&q!==0;
+  if(noble){ctx.save();ctx.strokeStyle='rgba(76,230,150,.75)';ctx.lineWidth=3;ctx.shadowColor='#4ce696';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(x,y,shellR(shells.length-1,sc)+8*sc,0,7);ctx.stroke();ctx.restore();}
+  const nr=20*sc,c1=q>0?COL.cat:q<0?COL.ani:COL.neu,c2=q>0?COL.catD:q<0?COL.aniD:'#5c7684';
+  ball(x,y,nr,c1,c2);label(z+'^{+}',x,y+5*Math.max(sc,.75),Math.max(11,13*sc),'#fff');
+  shells.forEach((c,k)=>{for(let i=0;i<c;i++){const [px,py]=ePos(x,y,sc,k,i,c,tm);eDot(px,py,re);}});
+}
+function ionLabel(sym,q){const n=Math.abs(q);return sym+(q===0?'':'^{'+(n>1?n:'')+(q>0?'+':'−')+'}');}
+
+/* ---- hiệu ứng electron bay ---- */
+const FLY=[];
+function drawFly(re){for(let i=FLY.length-1;i>=0;i--){const f=FLY[i];f.t+=f.dt;const p=clamp(f.t/f.dur,0,1),e=ease(p);
+  const x=lerp(f.x0,f.x1,e),y=lerp(f.y0,f.y1,e)-f.arc*Math.sin(Math.PI*p);ctx.save();ctx.globalAlpha=f.fade?1-p:1;ctx.shadowColor=COL.el;ctx.shadowBlur=12;if(f.o)eMinus(x,y,re||10);else eDot(x,y,re||7);ctx.restore();
+  if(p>=1){FLY.splice(i,1);if(f.end)f.end();}}}
+
+/* ================= CẢNH 0: MỞ ĐẦU ================= */
+const CI={N:3,mode:'solid',hide:'none',yaw:.6,pitch:.45,layersF:3,sel:null};
+let introPhase=1;
+function drawIntro(dt){
+  CI.yaw+=dt*.5;
+  const p=introPhase;
+  if(p<3){
+    // thẻ Na
+    pill(60,110,250,330,'rgba(255,255,255,.06)','rgba(255,255,255,.18)');
+    const g=ctx.createLinearGradient(100,220,270,320);g.addColorStop(0,'#e9eef2');g.addColorStop(.5,'#aeb9c2');g.addColorStop(1,'#cfd8de');
+    ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(110,225,150,90,8);ctx.fill();ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(116,231,60,8);
+    label('Na',185,285,34,'#33414a','center','700');
+    label('Sodium',185,145,22,COL.txt);label('kim loại mềm, cắt được bằng dao',185,175,13,COL.dim,'center','400');
+    label('nóng chảy ≈ 98 °C',185,395,16,COL.el);label('phản ứng mạnh với nước',185,420,13,COL.dim,'center','400');
+    // thẻ Cl2
+    pill(330,110,250,330,'rgba(255,255,255,.06)','rgba(255,255,255,.18)');
+    for(let k=0;k<6;k++){const a=T*.6+k*1.1;ctx.fillStyle='rgba(120,220,120,'+(.08+.04*(k%3))+')';ctx.beginPath();ctx.arc(455+Math.cos(a)*60,285+Math.sin(a*1.3)*50,50+k*4,0,7);ctx.fill();}
+    ball(425,285,34,'#d5f29a','#6fa83a');ball(485,285,34,'#d5f29a','#6fa83a');label('Cl_{2}',455,345,22,'#1c3410');
+    label('Chlorine',455,145,22,COL.txt);label('khí vàng lục, độc',455,175,13,COL.dim,'center','400');
+    label('khí ở điều kiện thường',455,395,16,COL.el);label('không làm thí nghiệm thật',455,420,13,COL.dim,'center','400');
+    if(p===1){label('?',665,300,70,'rgba(255,255,255,.35)','center','700');}
+  }
+  if(p===2){
+    ctx.save();ctx.strokeStyle=COL.el;ctx.fillStyle=COL.el;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(600,285);ctx.lineTo(660,285);ctx.stroke();ctx.beginPath();ctx.moveTo(660,271);ctx.lineTo(684,285);ctx.lineTo(660,299);ctx.fill();ctx.restore();
+    label('Na + Cl_{2}',632,255,16,COL.txt);
+    renderCrystal(CI,820,275,.46);
+    label('Sodium chloride (muối ăn)',820,150,18,COL.txt);
+    label('chất rắn, trắng',820,452,15,COL.dim,'center','400');label('nóng chảy ở 801 °C',820,478,17,COL.el);
+    label('dẫn điện khi nóng chảy hoặc tan trong nước',820,504,13,COL.dim,'center','400');
+  }
+  if(p===3){
+    label('Quy tắc octet: lớp ngoài cùng đạt cấu hình của khí hiếm',W/2,70,22,COL.txt);
+    [['He',[2]],['Ne',[2,8]],['Ar',[2,8,8]]].forEach(([n,sh],i)=>{const x=170+i*310;drawAtom(x,300,1.15*(i==2?.78:1),sh,[2,10,18][i]===0?0:[2,10,18][i],0,T,6);label(n,x,500,22,COL.txt);label(i===0?'2 electron':'8 electron lớp ngoài cùng',x,525,14,COL.dim,'center','400');});
+    label('Nguyên tử khác đạt cấu hình này bằng cách nhường, nhận hoặc góp electron',W/2,565,15,COL.el,'center','500');
+  }
+}
+
+/* ================= CẢNH 1: NHƯỜNG – NHẬN ELECTRON ================= */
+const NEUT={Li:4,Be:5,Na:12,Mg:12,Al:14,K:20,Ca:20,O:8,F:10,S:16,Cl:18,Br:44};
+const S1={sym:'Na',sh:EL.Na.sh.slice(),q:0,tank:0,flash:-9};
+const S1X=390,S1Y=300,TKX=840,TKY=440;
+function eMinus(x,y,r){ball(x,y,r,'#ffc796','#e0511a');if(r>=6)label('−',x,y+r*.36,r*1.5,'#fff','center','700');}
+function protonBall(x,y,r){ball(x,y,r,'#fff0a0','#f0b21a');ctx.strokeStyle='#6cc04a';ctx.lineWidth=Math.max(1,r*.28);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();if(r>=4)label('+',x,y+r*.4,r*1.4,'#2a2a10','center','700');}
+function neutronBall(x,y,r){ball(x,y,r,'#a9d4f7','#3f86c9');}
+function nucleusCluster(x,y,R,p,n){const tot=p+n,c=R/(Math.sqrt(tot)+.9),rb=c*.86;
+  for(let i=0;i<tot;i++){const isP=Math.floor((i+1)*p/tot)>Math.floor(i*p/tot),r=c*Math.sqrt(i+.5),a=i*2.39996;const px=x+r*Math.cos(a),py=y+r*Math.sin(a);isP?protonBall(px,py,rb):neutronBall(px,py,rb);}}
+function drawAtomDetail(x,y,sc,shells,z,n,q,tm,re){
+  shells.forEach((c,k)=>{ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,shellR(k,sc),0,7);ctx.stroke();});
+  if(NOBLE[sum(shells)]&&q!==0){ctx.save();ctx.strokeStyle='rgba(76,230,150,.8)';ctx.lineWidth=4;ctx.shadowColor='#4ce696';ctx.shadowBlur=16;ctx.beginPath();ctx.arc(x,y,shellR(shells.length-1,sc)+re+6,0,7);ctx.stroke();ctx.restore();}
+  nucleusCluster(x,y,24.5*sc,z,n);
+  shells.forEach((c,k)=>{for(let i=0;i<c;i++){const [px,py]=ePos(x,y,sc,k,i,c,tm);eMinus(px,py,re);}});}
+function s1sc(){return 150/(34+26*(EL[S1.sym].sh.length-1));}
+function s1total(){return sum(S1.sh)+FLY.filter(f=>f.x0===TKX).length;}
+function s1pick(sym){S1.sym=sym;S1.sh=EL[sym].sh.slice();S1.q=0;S1.tank=0;FLY.length=0;S1.flash=-9;s1ui();}
+function s1rules(){
+  const e=EL[S1.sym],sym=S1.sym,metal=e.q>0,need=Math.abs(e.q),done=metal?S1.q>=need:-S1.q>=need,tgt=NOBLE[e.z-e.q],outer=e.sh[e.sh.length-1];
+  const ion=ionLabel(sym,S1.q),lay=tgt==='He'?'2 e':'8 e';
+  const R={metal,done,canStrip:metal&&!done,canGain:!metal&&!done,rs:'',rg:'',tend:''};
+  R.tend=metal?sym+' là kim loại, lớp ngoài cùng có '+outer+' e → có xu hướng NHƯỜNG '+need+' e để đạt cấu hình '+tgt+' ('+lay+' lớp ngoài cùng)':sym+' là phi kim, lớp ngoài cùng có '+outer+' e → có xu hướng NHẬN '+need+' e để đạt cấu hình '+tgt+' (8 e lớp ngoài cùng)';
+  if(!R.canStrip)R.rs=metal?ion+' đã đạt cấu hình bền của '+tgt+'. Muốn nhường thêm phải lấy electron ở lớp trong, bị hạt nhân giữ rất chặt, cần năng lượng rất lớn nên dừng lại ở '+ion+'.':(done?ion+' đã đạt cấu hình bền của '+tgt+', không nhường electron nữa.':sym+' là phi kim: nhường electron sẽ làm mất cấu hình gần bền (đã có '+outer+' e lớp ngoài), '+sym+' không tạo cation.');
+  if(!R.canGain)R.rg=metal?sym+' là kim loại: lớp ngoài cùng chỉ có '+outer+' e nên dễ nhường hơn nhận. Nhận thêm e phải xếp vào lớp mới, xa hạt nhân và không bền, nên '+sym+' không tạo anion.':ion+' đã đạt cấu hình bền của '+tgt+' (8 e lớp ngoài cùng). Nhận thêm e phải sang lớp mới, rất không bền nên dừng lại ở '+ion+'.';
+  return R;}
+function s1strip(){const R=s1rules();if(!R.canStrip){S1.flash=T;s1ui();return false;}
+  const k=S1.sh.length-1,c=S1.sh[k];const [x,y]=ePos(S1X,S1Y,s1sc(),k,c-1,c,T);
+  S1.sh[k]--;if(S1.sh[k]===0)S1.sh.pop();S1.q++;
+  FLY.push({x0:x,y0:y,x1:TKX,y1:TKY+(S1.tank%4-1.5)*0,t:0,dt:0,dur:1,arc:50,o:true,end:()=>{S1.tank++;s1ui();}});s1ui();return true;}
+function s1gain(){const R=s1rules();if(!R.canGain){S1.flash=T;s1ui();return false;}
+  const k=S1.sh.length-1,c=S1.sh[k];const [x,y]=ePos(S1X,S1Y,s1sc(),k,c,c+1,T);
+  S1.q--;FLY.push({x0:TKX,y0:TKY,x1:x,y1:y,t:0,dt:0,dur:1,arc:-50,o:true,end:()=>{S1.sh[k]++;s1ui();}});s1ui();return true;}
+function s1ui(){
+  const e=EL[S1.sym],tot=s1total(),q=S1.q,R=s1rules();
+  const nm=q>0?'cation '+e.vn:q<0?'anion '+(e.an||''):'nguyên tử '+e.vn;
+  const el=$('s1info');
+  if(el)el.innerHTML='<div class="kv"><span>Hạt</span><b>'+html(ionLabel(S1.sym,q))+' ('+nm+')</b></div><div class="kv"><span>Proton / neutron</span><b>'+e.z+' / '+NEUT[S1.sym]+'</b></div><div class="kv"><span>Số electron</span><b>'+tot+'</b></div><div class="kv"><span>Điện tích</span><b>'+(q>0?'+':q<0?'−':'')+Math.abs(q)+'</b></div>'+
+   '<div class="kv wide"><span>Cấu hình e</span><b>'+html(config(tot))+'</b></div><div class="kv wide"><span>So với khí hiếm</span><b>'+(q!==0&&NOBLE[tot]?'giống '+NOBLE[tot]+' (bền)':q===0?'chưa bền (nguyên tử trung hòa)':'chưa đạt')+'</b></div>';
+  const b1=$('bStrip'),b2=$('bGain');
+  [[b1,R.canStrip,R.rs],[b2,R.canGain,R.rg]].forEach(([b,ok,why])=>{if(!b)return;b.classList.toggle('off',!ok);b.setAttribute('aria-disabled',!ok);b.title=ok?'':why.replace(/\^\{([^}]*)\}/g,'$1');});
+  const m=$('s1msg');if(m)m.innerHTML=(R.rs?'<div>'+html(R.rs)+'</div>':'')+(R.rg?'<div style="margin-top:4px">'+html(R.rg)+'</div>':'');
+}
+function plainW(s,size,wt){ctx.font=(wt||'500')+' '+size+'px '+FF;return ctx.measureText(s.replace(/\^\{|_\{|\}/g,'')).width;}
+function wrapLines(t,maxW,size){const w=t.split(' '),out=[];let cur='';w.forEach(x=>{const tr=cur?cur+' '+x:x;if(plainW(tr,size)>maxW&&cur){out.push(cur);cur=x;}else cur=tr;});if(cur)out.push(cur);return out;}
+function drawS1(dt){
+  const e=EL[S1.sym],sc=s1sc(),R=s1rules(),tot=s1total(),re=clamp(sc*5.4,8,12),q=S1.q;
+  FLY.forEach(f=>f.dt=dt);
+  drawAtomDetail(S1X,S1Y,sc,S1.sh,e.z,NEUT[S1.sym],q,T,re);
+  label(ionLabel(S1.sym,q),S1X,52,34,q>0?COL.cat:q<0?COL.ani:COL.txt);
+  const tl=wrapLines(R.done?(q>0?'Đã nhường đủ '+q+' e: '+ionLabel(S1.sym,q)+' bền, giống khí hiếm '+NOBLE[tot]:'Đã nhận đủ '+(-q)+' e: '+ionLabel(S1.sym,q)+' bền, giống khí hiếm '+NOBLE[tot]):R.tend,600,15);
+  tl.slice(0,2).forEach((l,i)=>label(l,S1X,80+i*19,15,R.done?'#4ce696':COL.el,'center','500'));
+  // chú giải như hình SGK
+  pill(690,120,240,200,'rgba(255,255,255,.06)','rgba(255,255,255,.16)');
+  [[0,e.z,'proton'],[1,tot,'electron'],[2,NEUT[S1.sym],'neutron']].forEach(([k,n,name])=>{const y=165+k*58;
+    k===0?protonBall(722,y,17):k===1?eMinus(722,y,17):neutronBall(722,y,17);
+    label('=',775,y+11,30,COL.txt,'center','500');label(String(n),835,y+14,38,'#fff','center','700');label(name,870,y+6,13,COL.dim,'left','400');});
+  label('Điện tích = '+e.z+' − '+tot+' = '+(e.z-tot>0?'+':e.z-tot<0?'−':'')+Math.abs(e.z-tot),810,352,16,e.z-tot>0?COL.cat:e.z-tot<0?COL.ani:COL.txt,'center','600');
+  pill(690,372,240,86,'rgba(255,255,255,.05)','rgba(255,255,255,.16)');label('e^{−} tự do (bể electron)',810,392,12,COL.dim,'center','500');
+  for(let i=0;i<S1.tank;i++)eMinus(716+(i%6)*30,425-Math.floor(i/6)*0,10);
+  // giải thích khi nút chuyển xám
+  const items=[];if(!R.canStrip)items.push(['',R.rs]);if(!R.canGain)items.push(['',R.rg]);
+  if(items.length){const wl=items.map(it=>wrapLines(it[0]+it[1],850,14));const lines=wl.reduce((a,b)=>a+b.length,0),bh=18+lines*19+(items.length-1)*6,by=H-10-bh;
+    const fl=T-S1.flash<1.4&&Math.floor((T-S1.flash)*6)%2===0;
+    ctx.save();ctx.fillStyle='rgba(8,24,34,.92)';ctx.strokeStyle=fl?COL.force:'#7d8f99';ctx.lineWidth=fl?3:1.5;ctx.beginPath();ctx.roundRect(30,by,900,bh,10);ctx.fill();ctx.stroke();ctx.restore();
+    let yy=by+25;items.forEach((it,i)=>{wl[i].forEach((l,j)=>{if(j===0){const pre=it[0];const w=plainW(pre,14,'700')+2;label(pre,46,yy,14,'#b4c1c8','left','700');label(l.slice(pre.length),46+w,yy,14,COL.txt,'left','500');}else label(l,46,yy,14,COL.txt,'left','500');yy+=19;});yy+=6;});}
+  drawFly(10);
+}
+/* ================= CẢNH 2: PHẢN ỨNG TẠO HỢP CHẤT ION ================= */
+const S2={m:'Na',x:'Cl',atoms:[],tr:[],t0:null,fail:false,info:null};
+function sc2(sym){return Math.min(1,100/(34+26*(EL[sym].sh.length-1)));}
+function s2setup(m,x){
+  S2.m=m;S2.x=x;S2.t0=null;S2.fail=false;S2.atoms=[];S2.tr=[];FLY.length=0;
+  const em=EL[m],ex=EL[x];
+  if(em.q<0){ // thử hai phi kim
+    [300,660].forEach((px,i)=>S2.atoms.push({el:x,role:'X',x0:px,x1:px,y:320,sc:sc2(x)}));S2.info={test:true};s2ui();return;}
+  const a=em.q,b=-ex.q,g=gcd(a,b),nM=b/g,nX=a/g;
+  const rM=shellR(em.sh.length-2,sc2(m)),rX=shellR(ex.sh.length-1,sc2(x)),d=rM+rX+8;
+  const mk=(el,role,x0,x1)=>({el,role,x0,x1,y:320,sc:sc2(el)});
+  if(nM===1&&nX===1){S2.atoms=[mk(m,'M',480-d/2-190,480-d/2),mk(x,'X',480+d/2+190,480+d/2)];}
+  else if(nX===2){S2.atoms=[mk(x,'X',480-d-190,480-d),mk(m,'M',480,480),mk(x,'X',480+d+190,480+d)];}
+  else{S2.atoms=[mk(m,'M',480-d-190,480-d),mk(x,'X',480,480),mk(m,'M',480+d+190,480+d)];}
+  const Ms=S2.atoms.map((o,i)=>[o,i]).filter(z=>z[0].role==='M'),Xs=S2.atoms.map((o,i)=>[o,i]).filter(z=>z[0].role==='X');
+  const need=Xs.map(()=>b);let xi=0,n=0;
+  Ms.forEach(([o,i])=>{for(let k=0;k<a;k++){while(need[xi]===0)xi++;need[xi]--;S2.tr.push({from:i,to:Xs[xi][1],ti:.3+.6*n,dur:1.1});n++;}});
+  S2.info={a,b,nM,nX,formula:m+(nM>1?'_{'+nM+'}':'')+x+(nX>1?'_{'+nX+'}':''),name:EL[m].vn+' '+ex.an};
+  s2ui();
+}
+function s2ui(){
+  const el=$('s2info');if(!el)return;const i=S2.info;if(!i){el.innerHTML='';return;}
+  if(i.test){el.innerHTML='<div class="kv wide"><span>Cặp</span><b>'+html('Cl–Cl')+'</b></div><div class="kv wide"><span>Kết quả dự kiến</span><b>Không có nguyên tử nhường electron</b></div>';return;}
+  el.innerHTML='<div class="kv"><span>Mỗi '+S2.m+' nhường</span><b>'+i.a+' e</b></div><div class="kv"><span>Mỗi '+S2.x+' nhận</span><b>'+i.b+' e</b></div>'+
+   '<div class="kv"><span>Tỉ lệ nguyên tử/ion</span><b>'+i.nM+' : '+i.nX+'</b></div><div class="kv"><span>Công thức</span><b>'+html(i.formula)+'</b></div>'+
+   '<div class="kv wide"><span>Cân bằng điện tích</span><b>'+html(i.nM+' × (+'+i.a+') + '+i.nX+' × (−'+i.b+') = 0')+'</b></div>';
+}
+function s2start(){if(S2.t0===null){S2.t0=T;if(S2.info&&S2.info.test)S2.fail=true;}}
+function s2reset(){s2setup(S2.m,S2.x);}
+function drawS2(dt){
+  const t=S2.t0===null?-1:T-S2.t0,I=S2.info;if(!I)return;
+  label(I.test?'Hai nguyên tử chlorine':'Phản ứng giữa '+EL[S2.m].vn+' và '+EL[S2.x].vn,W/2,50,24,COL.txt);
+  if(I.test){
+    S2.atoms.forEach((o,i)=>{const sh=EL[o.el].sh,wob=t>0&&t<2.5?Math.sin(t*18)*3:0;drawAtom(o.x0+wob,o.y,o.sc,sh,EL[o.el].z,0,T,5);});
+    if(t>0){const a=Math.min(1,t/.6);ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=COL.force;ctx.lineWidth=4;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(400,320);ctx.lineTo(560,320);ctx.stroke();ctx.setLineDash([]);
+      ctx.beginPath();ctx.moveTo(460,290);ctx.lineTo(500,350);ctx.moveTo(500,290);ctx.lineTo(460,350);ctx.stroke();ctx.restore();
+      label('Không electron nào chuyển đi',480,150,22,COL.force);label('Cả hai đều là phi kim, đều có xu hướng nhận electron',480,180,15,COL.dim,'center','400');
+      label('Không tạo liên kết ion (sẽ học ở Bài 12)',480,540,16,COL.el);}
+    return;}
+  const trs=S2.tr;let lastArr=0;trs.forEach(f=>lastArr=Math.max(lastArr,f.ti+f.dur));
+  const apS=lastArr+.25,apD=1.4,pa=t<0?0:ease(clamp((t-apS)/apD,0,1)),done=t>=apS+apD;
+  // trạng thái từng nguyên tử
+  S2.atoms.forEach((o,i)=>{
+    const e=EL[o.el];let sh=e.sh.slice(),q=0;
+    if(o.role==='M'){const dep=trs.filter(f=>f.from===i&&t>=f.ti).length;for(let k=0;k<dep;k++){const j=sh.length-1;sh[j]--;if(sh[j]===0)sh.pop();}q=dep;}
+    else{const arr=trs.filter(f=>f.to===i&&t>=f.ti+f.dur).length;sh[sh.length-1]+=arr;q=-arr;}
+    const x=lerp(o.x0,o.x1,pa);o.cx=x;o.q=q;
+    const full=trs.filter(f=>(o.role==='M'?f.from:f.to)===i).length;
+    const ionic=t>=0&&Math.abs(q)===full&&full>0&&(o.role==='M'?true:true)&&t>=apS-.1;
+    drawAtom(x,o.y,o.sc,sh,e.z,q,T,5);
+    if(q!==0&&t>=0){label(ionLabel(o.el,q),x,o.y-shellR(sh.length-1,o.sc)-20,24,q>0?COL.cat:COL.ani);}
+  });
+  // electron đang bay
+  trs.forEach((f,n)=>{if(t<f.ti||t>=f.ti+f.dur)return;const p=(t-f.ti)/f.dur,A=S2.atoms[f.from],B=S2.atoms[f.to],s=Math.sign(B.x0-A.x0);
+    const x0=A.x0+s*shellR(EL[A.el].sh.length-1,A.sc),x1=B.x0-s*shellR(EL[B.el].sh.length-1,B.sc),e=ease(p),y=A.y-70*Math.sin(Math.PI*p)*(n%2?-1:1);
+    ctx.save();ctx.shadowColor=COL.el;ctx.shadowBlur=14;eDot(lerp(x0,x1,e),y,8);ctx.restore();});
+  if(t>=0&&t<apS){label('Electron chuyển từ nguyên tử kim loại sang nguyên tử phi kim',W/2,100,16,COL.el);}
+  if(t>=lastArr&&!done){label('Ion trái dấu hút nhau',W/2,100,16,COL.el);}
+  if(done){
+    // lực hút
+    const ms=S2.atoms.filter(o=>o.role==='M'),xs=S2.atoms.filter(o=>o.role==='X');
+    S2.atoms.forEach((o,i)=>{});
+    for(let i=0;i<S2.atoms.length-1;i++){const A=S2.atoms[i],B=S2.atoms[i+1],mid=(A.cx+B.cx)/2,w=6*Math.sin(T*5);
+      ctx.save();ctx.strokeStyle=COL.force;ctx.fillStyle=COL.force;ctx.lineWidth=3;
+      [[mid-26+w,mid-4+w,1],[mid+26-w,mid+4-w,-1]].forEach(([x1,x2,s])=>{ctx.beginPath();ctx.moveTo(x1,320);ctx.lineTo(x2,320);ctx.stroke();ctx.beginPath();ctx.moveTo(x2,320);ctx.lineTo(x2-s*9,313);ctx.lineTo(x2-s*9,327);ctx.fill();});ctx.restore();}
+    label('lực hút tĩnh điện = liên kết ion',W/2,470,17,COL.force,'center','500');
+    label(S2.info.formula,W/2,130,54,COL.txt,'center','700');
+    label(S2.info.name+' · tỉ lệ ion '+S2.info.nM+' : '+S2.info.nX,W/2,160,16,COL.dim,'center','500');
+    label('Tổng điện tích: '+S2.info.nM+' × (+'+S2.info.a+') + '+S2.info.nX+' × (−'+S2.info.b+') = 0',W/2,520,17,COL.el);
+  }
+}
+
+/* ================= CẢNH 3: TINH THỂ NaCl 3D ================= */
+const PTS={};
+function pts(N){
+  if(PTS[N])return PTS[N];const off=(N-1)/2,a=[];
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){const ci=i-off,cj=j-off,ck=k-off;
+    a.push({i,j,k,x:ci,y:cj,z:ck,layer:j,type:(Math.abs(ci)+Math.abs(cj)+Math.abs(ck))%2===0?'Na':'Cl'});}
+  a.forEach((p,n)=>p.n=n);PTS[N]={a,N,idx:(i,j,k)=>i*N*N+j*N+k};return PTS[N];
+}
+const RAD={Na:.36,Cl:.64};
+const C3={N:3,mode:'solid',hide:'none',yaw:.7,pitch:.5,layersF:3,sel:null,auto:true,build:null,drag:null,txt:''};
+function proj(p,st,cx,cy,S){
+  const cyw=Math.cos(st.yaw),syw=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
+  const x1=p.x*cyw+p.z*syw,z1=-p.x*syw+p.z*cyw,y2=p.y*cp-z1*sp,z2=p.y*sp+z1*cp,f=12/(12-z2);
+  return {sx:cx+x1*S*f,sy:cy-y2*S*f,d:z2,f};
+}
+function nbrs(P,p){const o=[];[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].forEach(([a,b,c])=>{const i=p.i+a,j=p.j+b,k=p.k+c;if(i>=0&&j>=0&&k>=0&&i<P.N&&j<P.N&&k<P.N)o.push(P.a[P.idx(i,j,k)]);});return o;}
+function renderCrystal(st,cx,cy,mul){
+  const P=pts(st.N),S=mul*200/((st.N-1)/2+.64);
+  if(st.build){st.layersF=clamp((T-st.build)/1.0,0,st.N);if(st.layersF>=st.N)st.build=null;}
+  const open=st.mode==='open',rf=open?.5:1;
+  const selN=st.sel!==null?new Set(nbrs(P,P.a[st.sel]).map(p=>p.n)):null;
+  const vis=P.a.map(p=>{const al=clamp(st.layersF-p.layer,0,1);return (al>0&&p.type!==st.hide)?al:0;});
+  const pr=P.a.map(p=>proj(p,st,cx,cy,S));
+  const items=[];let nNa=0,nCl=0,nRod=0;
+  P.a.forEach(p=>{if(!vis[p.n])return;p.type==='Na'?nNa++:nCl++;
+    items.push({d:pr[p.n].d,t:0,p});});
+  if(open)P.a.forEach(p=>{[[1,0,0],[0,1,0],[0,0,1]].forEach(([a,b,c])=>{const i=p.i+a,j=p.j+b,k=p.k+c;if(i>=P.N||j>=P.N||k>=P.N)return;const q=P.a[P.idx(i,j,k)];
+    if(!vis[p.n]||!vis[q.n])return;nRod++;items.push({d:(pr[p.n].d+pr[q.n].d)/2-.01,t:1,p,q});});});
+  items.sort((a,b)=>a.d-b.d);st.hits=[];
+  items.forEach(it=>{
+    if(it.t===1){const A=pr[it.p.n],B=pr[it.q.n];const touch=st.sel!==null&&(it.p.n===st.sel||it.q.n===st.sel);const al=Math.min(vis[it.p.n],vis[it.q.n])*(st.sel===null||touch?1:.14);
+      ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=touch?'#f4b92a':'#d6e6ee';ctx.lineWidth=Math.max(2,.075*S*((A.f+B.f)/2));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(A.sx,A.sy);ctx.lineTo(B.sx,B.sy);ctx.stroke();ctx.restore();return;}
+    const p=it.p,A=pr[p.n],r=RAD[p.type]*rf*S*A.f;
+    const rel=st.sel===null||p.n===st.sel||selN.has(p.n);const al=vis[p.n]*(rel?1:.2);
+    const na=p.type==='Na';
+    ball(A.sx,A.sy,r,na?'#c2b8ff':'#8ff0bd',na?'#5b48c4':'#1d8d58',al);
+    if(st.sel!==null&&(p.n===st.sel||selN.has(p.n))){ctx.save();ctx.strokeStyle=p.n===st.sel?'#fff':'#f4b92a';ctx.lineWidth=3;ctx.shadowColor='#f4b92a';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(A.sx,A.sy,r+4,0,7);ctx.stroke();ctx.restore();}
+    if(al>.5)st.hits.push({n:p.n,x:A.sx,y:A.sy,r:Math.max(r,12),d:A.d});
+  });
+  if(st.sel!==null){const c=P.a[st.sel],ns=nbrs(P,c),C=pr[c.n];
+    ctx.save();ctx.strokeStyle='#f4b92a';ctx.lineWidth=2;ns.forEach(q=>{const B=pr[q.n];ctx.beginPath();ctx.moveTo(C.sx,C.sy);ctx.lineTo(B.sx,B.sy);ctx.stroke();});
+    if(ns.length===6){ctx.setLineDash([6,5]);ctx.strokeStyle='rgba(244,185,42,.9)';for(let a=0;a<6;a++)for(let b=a+1;b<6;b++){const u=ns[a],v=ns[b];if(Math.abs(u.x-v.x)+Math.abs(u.y-v.y)+Math.abs(u.z-v.z)===4)continue;
+      ctx.beginPath();ctx.moveTo(pr[u.n].sx,pr[u.n].sy);ctx.lineTo(pr[v.n].sx,pr[v.n].sy);ctx.stroke();}}
+    ctx.restore();st.txt=(c.type==='Na'?'Na^{+}':'Cl^{−}')+' có '+ns.length+' ion '+(c.type==='Na'?'Cl^{−}':'Na^{+}')+' gần nhất'+(ns.length<6?' (ion ở rìa mô hình nên ít hơn 6)':'');}
+  else st.txt='';
+  st.counts={Na:nNa,Cl:nCl,rods:nRod,tot:nNa+nCl};
+}
+let lastC3='';
+function drawS3(dt){
+  if(C3.auto&&!C3.drag&&C3.sel===null)C3.yaw+=dt*.4;
+  renderCrystal(C3,540,300,1);
+  label('Tinh thể NaCl: '+C3.N+'×'+C3.N+'×'+C3.N+' ion',480,48,22,COL.txt);
+  pill(24,470,230,112,'rgba(255,255,255,.06)','rgba(255,255,255,.16)');
+  ball(52,497,10,'#c2b8ff','#5b48c4');label('Na^{+}  r = 0,102 nm',70,502,14,COL.txt,'left','500');
+  ball(52,527,16,'#8ff0bd','#1d8d58');label('Cl^{−}  r = 0,181 nm',78,532,14,COL.txt,'left','500');
+  label('khoảng cách Na–Cl ≈ 0,282 nm',40,566,13,COL.dim,'left','400');
+  const c=C3.counts;if(c){label('Na^{+}: '+c.Na+'   Cl^{−}: '+c.Cl+(C3.mode==='open'?'   que nối: '+c.rods:''),480,578,16,COL.el);}
+  if(C3.txt)label(C3.txt,480,86,17,'#f4b92a','center','600');
+  const s=c?JSON.stringify([c,C3.txt,C3.mode]):'';if(s!==lastC3){lastC3=s;const e=$('c3info');if(e&&c)e.innerHTML='<div class="kv"><span>Ion Na<sup>+</sup></span><b>'+c.Na+'</b></div><div class="kv"><span>Ion Cl<sup>−</sup></span><b>'+c.Cl+'</b></div><div class="kv"><span>Tổng số quả cầu</span><b>'+c.tot+'</b></div><div class="kv"><span>Que nối</span><b>'+(C3.mode==='open'?c.rods:'(mô hình đặc)')+'</b></div><div class="kv wide"><span>Ion được chọn</span><b>'+(C3.txt?html(C3.txt):'Bấm vào một ion trong mô hình')+'</b></div>';}
+}
+function crystalReset(){C3.N=3;C3.mode='solid';C3.hide='none';C3.sel=null;C3.auto=true;C3.layersF=3;C3.build=null;C3.yaw=.7;C3.pitch=.5;syncC3UI();}
+function crystalBuild(){C3.build=T;C3.layersF=0;C3.sel=null;}
+function syncC3UI(){const m=document.querySelector('input[name=c3mode][value='+C3.mode+']');if(m)m.checked=true;const h=document.querySelector('input[name=c3hide][value='+C3.hide+']');if(h)h.checked=true;const n=$('c3n');if(n)n.value=C3.N;const a=$('c3auto');if(a)a.checked=C3.auto;}
+let ptr=null;
+cv.addEventListener('pointerdown',e=>{const st=scene===3?C3:scene===0&&introPhase===2?CI:null;if(!st)return;cv.setPointerCapture(e.pointerId);ptr={st,x:e.clientX,y:e.clientY,moved:0};st.drag=true;});
+cv.addEventListener('pointermove',e=>{if(!ptr)return;const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y;ptr.moved+=Math.abs(dx)+Math.abs(dy);ptr.x=e.clientX;ptr.y=e.clientY;ptr.st.yaw+=dx*.008;ptr.st.pitch=clamp(ptr.st.pitch+dy*.006,-.3,1.3);});
+cv.addEventListener('pointerup',e=>{if(!ptr)return;const st=ptr.st;st.drag=false;if(ptr.moved<6&&st===C3){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/K,y=(e.clientY-r.top)/K;let best=null;(st.hits||[]).forEach(h=>{if(Math.hypot(h.x-x,h.y-y)<=h.r&&(!best||h.d>best.d))best=h;});st.sel=best?(best.n===st.sel?null:best.n):null;if(best)st.auto=false;syncC3UI();}ptr=null;});
+cv.addEventListener('pointercancel',()=>{if(ptr){ptr.st.drag=false;ptr=null;}});
+function crystalSelectCenter(){const P=pts(C3.N);C3.sel=P.a[P.idx((C3.N-1)/2,(C3.N-1)/2,(C3.N-1)/2)].n;C3.auto=false;C3.yaw=.55;C3.pitch=.4;syncC3UI();}
+
+/* ================= CẢNH 4: TÍNH CHẤT ================= */
+const S4={tab:'melt',mat:'NaCl',Tc:25,ions:[],state:'solid',tw:null,sh:{phase:0,t0:0,s:0,c:0},sample:'solid',parts:[],lastSample:null};
+const TM={NaCl:801,MgO:2852};
+function melt_init(){const sp=56,x0=480-3.5*sp,y0=150,a=[];for(let r=0;r<6;r++)for(let c=0;c<8;c++){const t=(c+r)%2;a.push({sx:x0+c*sp,sy:y0+r*sp,t,x:x0+c*sp,y:y0+r*sp,vx:0,vy:0,ph:Math.random()*6.28});}S4.ions=a;S4.state='solid';}
+function meltSetT(v){S4.Tc=clamp(v,25,3000);}
+function meltGo(){S4.mat='NaCl';S4.Tc=25;S4.tw={from:25,to:1000,t0:T,dur:9};after(10600,()=>{S4.mat='MgO';S4.Tc=25;S4.tw={from:25,to:3000,t0:T,dur:9};syncS4UI();});syncS4UI();}
+function drawMelt(dt){
+  if(S4.tw){const p=clamp((T-S4.tw.t0)/S4.tw.dur,0,1);S4.Tc=lerp(S4.tw.from,S4.tw.to,p);if(p>=1)S4.tw=null;const sl=$('s4T');if(sl)sl.value=S4.Tc;const o=$('s4Tv');if(o)o.textContent=Math.round(S4.Tc);}
+  const tm=TM[S4.mat],liq=S4.Tc>=tm;
+  if(liq&&S4.state!=='liquid'){S4.state='liquid';S4.ions.forEach(i=>{const a=Math.random()*6.28;i.vx=Math.cos(a);i.vy=Math.sin(a);});}
+  if(!liq&&S4.state==='liquid')S4.state='freezing';
+  const sp=56,rC=.36*sp,rA=.64*sp,sp2=S4.mat==='MgO'?'2':'';
+  label(S4.mat==='NaCl'?'Sodium chloride (NaCl)':'Magnesium oxide (MgO)',480,46,22,COL.txt);
+  label('T = '+Math.round(S4.Tc)+' °C',130,62,28,COL.el,'center','700');
+  label(liq?'LỎNG':'RẮN',130,96,20,liq?COL.force:'#7fd1ff','center','700');
+  const spd=50+S4.Tc*.05,amp=Math.min(11,1+10*Math.pow(S4.Tc/tm,1.5));
+  S4.ions.forEach(i=>{
+    if(S4.state==='solid'){i.x=i.sx+amp*Math.sin(T*(7+i.ph)+i.ph*3);i.y=i.sy+amp*Math.cos(T*(6+i.ph*.7)+i.ph);}
+    else if(S4.state==='freezing'){i.x+=(i.sx-i.x)*Math.min(1,dt*4);i.y+=(i.sy-i.y)*Math.min(1,dt*4);if(Math.abs(i.x-i.sx)+Math.abs(i.y-i.sy)<3)i.fz=(i.fz||0)+1;}
+    else{if(Math.random()<dt*2){const a=Math.random()*6.28;i.vx=Math.cos(a);i.vy=Math.sin(a);}i.x+=i.vx*spd*dt;i.y+=i.vy*spd*dt;
+      if(i.x<200||i.x>760){i.vx*=-1;i.x=clamp(i.x,200,760);}if(i.y<130||i.y>450){i.vy*=-1;i.y=clamp(i.y,130,450);}}
+  });
+  if(S4.state==='freezing'&&S4.ions.every(i=>Math.abs(i.x-i.sx)+Math.abs(i.y-i.sy)<3)){S4.state='solid';}
+  if(S4.state==='liquid'){for(let a=0;a<S4.ions.length;a++)for(let b=a+1;b<S4.ions.length;b++){const p=S4.ions[a],q=S4.ions[b],ra=p.t?rA:rC,rb=q.t?rA:rC,dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1,m=ra+rb;if(d<m){const k=(m-d)/2/d;p.x-=dx*k;p.y-=dy*k;q.x+=dx*k;q.y+=dy*k;}}}
+  S4.ions.slice().sort((a,b)=>b.t-a.t).forEach(i=>{const r=i.t?rA:rC;ball(i.x,i.y,r,i.t?'#8ff0bd':'#c2b8ff',i.t?'#1d8d58':'#5b48c4');
+    label(sp2+(i.t?'−':'+'),i.x,i.y+5,i.t?15:12,'#0c1f2c','center','700');});
+  // thang nhiệt
+  const bx=110,bw=740,by=520;ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(bx,by,bw,8);
+  const fx=t=>bx+bw*t/3000;ctx.fillStyle='#7fd1ff';ctx.fillRect(bx,by,fx(Math.min(S4.Tc,tm))-bx,8);if(S4.Tc>tm){ctx.fillStyle=COL.force;ctx.fillRect(fx(tm),by,fx(S4.Tc)-fx(tm),8);}
+  for(let t=0;t<=3000;t+=500){ctx.fillStyle=COL.dim;ctx.fillRect(fx(t),by+8,1,6);label(String(t),fx(t),by+30,12,COL.dim,'center','400');}
+  [['NaCl',801],['MgO',2852]].forEach(([n,t])=>{ctx.fillStyle=COL.el;ctx.beginPath();ctx.moveTo(fx(t),by-2);ctx.lineTo(fx(t)-7,by-14);ctx.lineTo(fx(t)+7,by-14);ctx.fill();label(n+' '+t+' °C',fx(t),by-22,13,COL.el,'center','600');});
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fx(S4.Tc),by+4,8,0,7);ctx.fill();
+  label('Nhiệt độ nóng chảy (°C)',bx,by+52,12,COL.dim,'left','400');
+}
+function shearGo(){S4.sh={phase:1,t0:T,s:0,c:0};}
+function shearReset(){S4.sh={phase:0,t0:0,s:0,c:0};}
+function drawShear(){
+  const sh=S4.sh,sp=64,x0=480-3.5*sp,y0=190;
+  if(sh.phase===1){sh.s=ease(clamp((T-sh.t0)/2.4,0,1));if(sh.s>=1){sh.phase=2;sh.t0=T;}}
+  if(sh.phase===2){sh.c=ease(clamp((T-sh.t0)/.9,0,1));if(sh.c>=1)sh.phase=3;}
+  label('Tác dụng lực mạnh lên tinh thể ion',480,50,22,COL.txt);
+  const rC=.36*sp,rA=.64*sp;
+  for(let r=0;r<4;r++)for(let c=0;c<8;c++){const t=(c+r)%2,top=r<2;
+    const x=x0+c*sp+(top?sh.s*sp+sh.c*16:0),y=y0+r*sp+(top?-sh.c*14:0);
+    ball(x,y,t?rA:rC,t?'#8ff0bd':'#c2b8ff',t?'#1d8d58':'#5b48c4');label(t?'−':'+',x,y+5,t?16:13,'#0c1f2c','center','700');}
+  const yi=y0+1.5*sp-sh.c*7;
+  if(sh.s>.6){const a=clamp((sh.s-.6)/.4,0,1);ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=COL.force;ctx.fillStyle=COL.force;ctx.lineWidth=3;
+    for(let c=0;c<7;c++){const x=((x0+(c+sh.s)*sp+sh.c*16)+(x0+(c+1)*sp))/2,L=24;
+      [[-1],[1]].forEach(([d])=>{const y1=yi+d*3,y2=yi+d*L;ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y2+d*7);ctx.lineTo(x-6,y2);ctx.lineTo(x+6,y2);ctx.fill();});}ctx.restore();
+    label('Ion cùng dấu đối diện nhau → đẩy nhau',480,455,18,COL.force,'center','600');}
+  if(sh.c>0){ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();let px=x0-40;ctx.moveTo(px,yi);for(let k=0;k<20;k++){px+=(8*sp+80)/20;ctx.lineTo(px,yi+(k%2?-9:9));}ctx.stroke();ctx.restore();
+    label('Tinh thể vỡ: cứng nhưng giòn',480,500,22,COL.el,'center','700');}
+  if(sh.phase===1&&sh.s<.6)label('Một lớp ion bị trượt đi một khoảng cách ion',480,455,17,COL.dim,'center','500');
+  if(sh.phase===0)label('Bấm “Tác dụng lực” để đẩy lớp ion phía trên',480,455,17,COL.dim,'center','500');
+}
+const SAMP={solid:{n:'NaCl rắn',lit:false,why:'Ion bị giữ cố định ở các nút mạng, không chuyển động tự do'},melt:{n:'NaCl nóng chảy (801 °C)',lit:true,why:'Mạng tinh thể bị phá vỡ, ion chuyển động tự do'},
+ solution:{n:'Dung dịch NaCl',lit:true,why:'Ion tách khỏi mạng tinh thể khi tan trong nước, chuyển động tự do'},sugar:{n:'Dung dịch đường',lit:false,why:'Chỉ có phân tử trung hòa, không có ion'}};
+function condSet(k){S4.sample=k;S4.parts=[];const mk=(t,n)=>{for(let i=0;i<n;i++)S4.parts.push({t,x:345+Math.random()*270,y:335+Math.random()*165,vx:(Math.random()-.5)*40,vy:(Math.random()-.5)*40});};
+  if(k==='melt'||k==='solution'){mk(0,11);mk(1,11);}if(k==='sugar')mk(2,11);
+  if(k==='solid'){const a=[];for(let r=0;r<3;r++)for(let c=0;c<7;c++)a.push({t:(c+r)%2,sx:342+c*46,sy:405+r*46,ph:Math.random()*6});S4.parts=a;}
+  document.querySelectorAll('[data-samp]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.samp===k));}
+function drawCond(dt){
+  const sm=SAMP[S4.sample];if(S4.lastSample!==S4.sample){S4.lastSample=S4.sample;}
+  label(sm.n,480,46,22,COL.txt);
+  // cốc
+  const bx=250,by=290,bw=460,bh=240;
+  if(S4.sample!=='solid'){const g=ctx.createLinearGradient(0,by+20,0,by+bh);const c=S4.sample==='melt'?['rgba(255,140,60,.55)','rgba(210,80,30,.7)']:['rgba(80,170,255,.35)','rgba(40,110,200,.5)'];g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);ctx.fillStyle=g;ctx.fillRect(bx+4,by+30,bw-8,bh-34);}
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx,by+bh);ctx.lineTo(bx+bw,by+bh);ctx.lineTo(bx+bw,by);ctx.stroke();
+  // điện cực và mạch
+  const lx=318,rx=642;ctx.fillStyle='#b9c6cf';ctx.fillRect(lx-6,250,12,270);ctx.fillRect(rx-6,250,12,270);
+  ctx.strokeStyle='#cfd8de';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(lx,250);ctx.lineTo(lx,120);ctx.lineTo(425,120);ctx.moveTo(535,120);ctx.lineTo(rx,120);ctx.lineTo(rx,160);ctx.moveTo(rx,205);ctx.lineTo(rx,250);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.fillRect(rx-22,166,44,4);ctx.fillRect(rx-12,188,24,4);
+  label('−',lx,242,22,COL.ani,'center','700');label('+',rx,242,22,COL.force,'center','700');label('pin',rx+44,184,13,COL.dim,'left','400');
+  const lit=sm.lit,fl=lit?.85+.15*Math.sin(T*20):0;
+  if(lit){const g=ctx.createRadialGradient(480,120,5,480,120,90);g.addColorStop(0,'rgba(255,230,120,'+(.9*fl)+')');g.addColorStop(1,'rgba(255,230,120,0)');ctx.fillStyle=g;ctx.fillRect(380,30,200,180);}
+  ball(480,120,28,lit?'#fff7c2':'#aab6be',lit?'#f2b425':'#5f717c');ctx.strokeStyle='#33414a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(470,128);ctx.lineTo(476,112);ctx.lineTo(484,128);ctx.lineTo(490,112);ctx.stroke();
+  label(lit?'Đèn sáng':'Đèn không sáng',480,176,16,lit?COL.el:COL.dim,'center','700');
+  // hạt
+  const rC=9,rA=15;
+  if(S4.sample==='solid'){S4.parts.forEach(p=>{const x=p.sx+1.6*Math.sin(T*8+p.ph),y=p.sy+1.6*Math.cos(T*7+p.ph);ball(x,y,p.t?29:17,p.t?'#8ff0bd':'#c2b8ff',p.t?'#1d8d58':'#5b48c4');label(p.t?'−':'+',x,y+5,p.t?16:12,'#0c1f2c','center','700');});}
+  else S4.parts.forEach(p=>{
+    if(Math.random()<dt*2){p.vx=(Math.random()-.5)*50;p.vy=(Math.random()-.5)*50;}
+    const drift=lit?(p.t===0?-38:p.t===1?38:0):0;p.x+=(p.vx+drift)*dt;p.y+=p.vy*dt;
+    if(p.x<335)p.x=620;if(p.x>625)p.x=340;p.y=clamp(p.y,335,505);
+    if(p.t===2){ctx.save();ctx.strokeStyle='#cfd8de';ctx.fillStyle='rgba(200,210,216,.35)';ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3+T*.4;ctx.lineTo(p.x+13*Math.cos(a),p.y+13*Math.sin(a));}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
+    else{ball(p.x,p.y,p.t?rA:rC,p.t?'#8ff0bd':'#c2b8ff',p.t?'#1d8d58':'#5b48c4');label(p.t?'−':'+',p.x,p.y+4,p.t?12:10,'#0c1f2c','center','700');}});
+  if(lit){
+    const arr=(x0,x1,y,col)=>{ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=5;ctx.lineCap='round';const d=Math.sign(x1-x0);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1-d*10,y);ctx.stroke();ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x1-d*18,y-10);ctx.lineTo(x1-d*18,y+10);ctx.closePath();ctx.fill();ctx.restore();};
+    arr(470,352,318,'#8f7bff');arr(490,608,318,'#ff9a3c');
+    label('Na^{+} → cực − (catot)',410,306,13,'#b9acff','center','700');label('Cl^{−} → cực + (anot)',550,306,13,'#ffb870','center','700');
+    S4.parts.forEach(p=>{if(p.t>1)return;const d=p.t===0?-1:1,col=p.t===0?'#8f7bff':'#ff9a3c',x0=p.x+d*(p.t?19:14),x1=x0+d*16;ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x0,p.y);ctx.lineTo(x1-d*3,p.y);ctx.stroke();ctx.beginPath();ctx.moveTo(x1,p.y);ctx.lineTo(x1-d*8,p.y-5);ctx.lineTo(x1-d*8,p.y+5);ctx.closePath();ctx.fill();ctx.restore();});
+    label('Na^{+} là ion dương nên chạy về điện cực âm (catot); Cl^{−} là ion âm nên chạy về điện cực dương (anot).',480,548,14,COL.el,'center','500');
+    label('Ion mang điện chuyển động có hướng tạo thành dòng điện trong mạch, nên bóng đèn sáng.',480,568,14,COL.el,'center','500');}
+  label(sm.why,480,588,14,COL.dim,'center','400');
+}
+function drawS4(dt){if(S4.tab==='melt')drawMelt(dt);else if(S4.tab==='shear')drawShear(dt);else drawCond(dt);}
+function s4tab(t){S4.tab=t;if(t==='melt'&&!S4.ions.length)melt_init();if(t==='cond'&&!S4.parts.length)condSet(S4.sample);if(t==='cond')condSet(S4.sample);renderCtrl();}
+function syncS4UI(){const sl=$('s4T');if(sl)sl.value=S4.Tc;const o=$('s4Tv');if(o)o.textContent=Math.round(S4.Tc);const m=$('s4mat');if(m)m.value=S4.mat;}
+
+/* ================= CẢNH 5: LUYỆN TẬP – VẬN DỤNG (HTML) ================= */
+const QZ=[
+ ['Hoàn thành sơ đồ: Be → ? + 2e',['Be^{+}','Be^{2+}','Be^{2−}','Be^{3+}'],1,'Be nhường 2 electron nên thành Be^{2+} (cấu hình giống He).'],
+ ['Hoàn thành sơ đồ: Br + 1e → ?',['Br^{+}','Br^{−}','Br^{2−}','Br^{2+}'],1,'Br nhận 1 electron thành Br^{−}, cấu hình giống Kr.'],
+ ['Cấu hình electron 1s^{2}2s^{2}2p^{6}3s^{2}3p^{6} là của ion nào?',['K^{+}','Mg^{2+}','F^{−}','Na^{+}'],0,'K^{+} có 18 electron, giống Ar. Ba ion còn lại có 10 electron (giống Ne).'],
+ ['Vì sao một ion O^{2−} kết hợp được với hai ion Li^{+}?',['Để tổng điện tích bằng 0: (−2) + 2 × (+1)','Vì Li^{+} nhỏ hơn O^{2−}','Vì Li^{+} có hai electron lớp ngoài','Vì O^{2−} có hai proton'],0,'Hợp chất ion trung hòa về điện nên cần 2 ion Li^{+} cho 1 ion O^{2−} (Li_{2}O).'],
+ ['Cặp ion nào không tạo được liên kết ion với nhau?',['Na^{+} và Cl^{−}','Mg^{2+} và O^{2−}','Na^{+} và Mg^{2+}','Mg^{2+} và Cl^{−}'],2,'Hai ion cùng dấu đẩy nhau; liên kết ion chỉ hình thành giữa cation và anion.'],
+ ['Dãy chất nào chỉ gồm hợp chất có liên kết ion?',['HCl, H_{2}S, NaCl, N_{2}O','KCl, MgO, Na_{2}O, CaCl_{2}','Cl_{2}, Br_{2}, HCl, NaCl','CO_{2}, SO_{2}, H_{2}O, MgO'],1,'Liên kết ion thường hình thành giữa kim loại điển hình và phi kim điển hình.']];
+const TEST=[['Câu 1. Viết quá trình tạo ion từ Mg và Cl; mỗi ion giống khí hiếm nào?','Mg → Mg^{2+} + 2e (giống Ne); Cl + 1e → Cl^{−} (giống Ar).'],['Câu 2. Mỗi ion Na^{+} trong tinh thể NaCl được bao quanh bởi bao nhiêu ion Cl^{−} gần nhất?','6 ion Cl^{−}.'],['Câu 3. Vì sao NaCl rắn không dẫn điện nhưng dung dịch NaCl dẫn điện?','Ở trạng thái rắn ion bị giữ cố định trong mạng tinh thể; khi tan trong nước ion tách khỏi mạng và chuyển động tự do nên dẫn điện.']];
+let docTab='quiz',score=0,answered={};
+function docRender(){
+  const d=$('doc');const tabs=[['quiz','Luyện tập'],['salt','Muối ăn và Na⁺'],['limit','Giới hạn mô phỏng'],['test','Phiếu kiểm tra']];
+  let h='<div class="row" role="tablist" style="margin-bottom:12px">'+tabs.map(t=>'<button class="btn'+(docTab===t[0]?' pri':'')+'" data-doc="'+t[0]+'">'+html(t[1].replace('Na⁺','Na^{+}'))+'</button>').join('')+'</div>';
+  if(docTab==='quiz'){h+='<h3 style="margin:0 0 8px">Chế độ Kiểm tra – 6 bài (SGK tr.52, 54)</h3><div id="score" style="color:var(--mute);margin-bottom:8px">Đã đúng: '+score+' / '+QZ.length+'</div>';
+    QZ.forEach((q,i)=>{h+='<div class="qz"><b>Bài '+(i+1)+'. '+html(q[0])+'</b><div class="opts">'+q[1].map((o,j)=>'<button class="opt" data-q="'+i+'" data-o="'+j+'"'+(answered[i]!==undefined?' disabled':'')+' data-st="'+(answered[i]!==undefined?(j===q[2]?'ok':(answered[i]===j?'bad':'')):'')+'">'+html(o)+'</button>').join('')+'</div>'+(answered[i]!==undefined?'<div class="exp">'+html(q[3])+'</div>':'')+'</div>';});}
+  if(docTab==='salt'){h+='<h3 style="margin:0 0 6px">Muối ăn và lượng Na<sup>+</sup> nạp vào cơ thể</h3><p style="margin:0 0 10px;color:var(--mute)">Khuyến cáo: từ 500 mg đến dưới 2300 mg Na<sup>+</sup> mỗi ngày. M(NaCl) = 58,5 g/mol; A(Na) = 23.</p><label>Lượng muối ăn mỗi ngày: <b id="gv">5,0</b> g <input id="gs" type="range" min="1" max="10" step="0.5" value="5" style="width:220px;vertical-align:middle"></label><div id="saltout"></div>';}
+  if(docTab==='limit'){h+='<h3 style="margin:0 0 6px">Mô phỏng này đơn giản hóa điều gì?</h3><ul class="lim"><li><b>Sự chuyển electron.</b> Thực tế phản ứng Na với Cl<sub>2</sub> diễn ra qua nhiều giai đoạn và tỏa nhiều nhiệt, không chỉ một lần “electron nhảy”.</li><li><b>Hình dạng ion.</b> Ion không phải quả cầu cứng; kích thước chỉ mang tính tương đối (Cl<sup>−</sup> lớn hơn Na<sup>+</sup>), dao động nhiệt chỉ minh họa.</li><li><b>Hiệu ứng hình ảnh.</b> Ánh sáng, tia lửa, vết nứt là minh họa, không phải kết quả tính toán hóa học; mô phỏng không tính được độ bền cơ học hay năng lượng mạng.</li></ul><p>Mỗi nhóm nêu ít nhất một giới hạn và ghi vào Phiếu học tập số 6.</p>';}
+  if(docTab==='test'){h+='<h3 style="margin:0 0 8px">Phiếu kiểm tra (4 phút, làm cá nhân)</h3>'+TEST.map((t,i)=>'<div class="qz"><b>'+html(t[0])+'</b><button class="btn" data-rev="'+i+'" style="margin-top:6px">Xem đáp án</button><div class="exp" id="rev'+i+'" style="display:none">'+html(t[1])+'</div></div>').join('');}
+  d.innerHTML=h;if(docTab==='salt')saltUpdate();
+}
+function saltUpdate(){const g=+$('gs').value;$('gv').textContent=String(g.toFixed(1)).replace('.',',');const mg=g*23/58.5*1000,pct=clamp(mg/3000,0,1)*100;
+  const st=mg<500?'Thấp hơn mức tối thiểu 500 mg':mg<2300?'Nằm trong giới hạn cho phép':'Vượt giới hạn 2300 mg';const col=mg>=500&&mg<2300?'var(--ani2)':'var(--bad)';
+  $('saltout').innerHTML='<p style="margin:12px 0 4px">m(Na<sup>+</sup>) = '+String(g.toFixed(1)).replace('.',',')+' × 23 / 58,5 ≈ <b>'+String((mg/1000).toFixed(2)).replace('.',',')+' g ≈ '+Math.round(mg)+' mg</b></p><div class="bar"><i class="ok" style="left:'+(500/30)+'%;width:'+(1800/30)+'%"></i><i class="mk" style="left:'+pct+'%"></i></div><div class="ticks"><span>0</span><span>500</span><span>2300</span><span>3000 mg</span></div><p style="color:'+col+';font-weight:600">'+st+'</p><p style="color:var(--mute);font-size:13px">Chưa tính Na<sup>+</sup> từ các thực phẩm khác.</p>';}
+
+/* ================= ĐIỀU KHIỂN TỪNG CẢNH ================= */
+const SCN=['Mở đầu','Cảnh 1 · Ion','Cảnh 2 · Liên kết ion','Cảnh 3 · Tinh thể','Cảnh 4 · Tính chất','Luyện tập · Vận dụng'];
+const P2=[['Na','Cl'],['Ca','Cl'],['Mg','O'],['Na','O'],['Li','O'],['Mg','Cl'],['Cl','Cl']];
+function renderCtrl(){
+  const c=$('ctrl');let h='';
+  if(scene===0)h='<div class="row"><span>Xem phần mở đầu cùng giáo viên, hoặc vào thẳng cảnh thực hành.</span><button class="btn pri" data-go="1">Vào Cảnh 1 ▶</button></div><div class="row" style="margin-top:8px"><button class="btn" data-intro="1">Hai chất ban đầu</button><button class="btn" data-intro="2">Muối ăn NaCl</button><button class="btn" data-intro="3">Quy tắc octet</button></div>';
+  if(scene===1)h='<div class="lbl">Chọn nguyên tử</div><div class="row">'+Object.keys(EL).map(k=>'<button class="chip" data-el="'+k+'" aria-pressed="'+(S1.sym===k)+'">'+k+'</button>').join('')+'</div><div class="row" style="margin:10px 0"><button class="btn pri" id="bStrip" data-act="strip">− Nhường 1 e</button><button class="btn pri" id="bGain" data-act="gain">+ Nhận 1 e</button><button class="btn" data-act="s1reset">Làm lại</button></div><div class="kvgrid" id="s1info"></div><div id="s1msg" style="margin-top:8px;font-size:14px;min-height:20px"></div>';
+  if(scene===2)h='<div class="lbl">Chọn cặp nguyên tố</div><div class="row">'+P2.map(p=>'<button class="chip" data-pair="'+p[0]+','+p[1]+'" aria-pressed="'+(S2.m===p[0]&&S2.x===p[1])+'">'+p[0]+'–'+p[1]+(p[0]===p[1]?' (thử)':'')+'</button>').join('')+'</div><div class="row" style="margin:10px 0"><button class="btn pri" data-act="react">Bắt đầu phản ứng</button><button class="btn" data-act="s2reset">Làm lại</button></div><div class="kvgrid" id="s2info"></div>';
+  if(scene===3)h='<div class="row"><fieldset><legend>Mô hình</legend><label><input type="radio" name="c3mode" value="solid"> Đặc</label> <label><input type="radio" name="c3mode" value="open"> Rỗng (có que nối)</label></fieldset><fieldset><legend>Ẩn ion</legend><label><input type="radio" name="c3hide" value="none"> Không</label> <label><input type="radio" name="c3hide" value="Na"> Na<sup>+</sup></label> <label><input type="radio" name="c3hide" value="Cl"> Cl<sup>−</sup></label></fieldset><fieldset><legend>Kích thước</legend><select id="c3n"><option value="3">3×3×3 (27 ion, như SGK)</option><option value="5">5×5×5 (125 ion)</option></select></fieldset></div><div class="row" style="margin:10px 0"><label><input type="checkbox" id="c3auto"> Tự xoay</label><button class="btn" data-act="c3build">Lắp từng lớp</button><button class="btn" data-act="c3sel">Chọn ion ở giữa</button><button class="btn" data-act="c3clear">Bỏ chọn</button><button class="btn" data-act="c3reset">Đặt lại</button></div><div class="kvgrid" id="c3info"></div><p style="font-size:13px;color:var(--mute);margin:8px 0 0">Kéo chuột để xoay. Bấm vào một ion để xem các ion trái dấu gần nhất.</p>';
+  if(scene===4){h='<div class="row" style="margin-bottom:10px">'+[['melt','Nhiệt độ'],['shear','Tác dụng lực'],['cond','Thử dẫn điện']].map(t=>'<button class="btn'+(S4.tab===t[0]?' pri':'')+'" data-s4="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
+    if(S4.tab==='melt')h+='<div class="row"><label>Chất <select id="s4mat"><option value="NaCl">NaCl (801 °C)</option><option value="MgO">MgO (2852 °C)</option></select></label><label>Nhiệt độ <input id="s4T" type="range" min="25" max="3000" step="5" value="'+Math.round(S4.Tc)+'" style="width:240px;vertical-align:middle"> <b id="s4Tv">'+Math.round(S4.Tc)+'</b> °C</label><button class="btn" data-act="meltgo">Tự chạy</button></div>';
+    if(S4.tab==='shear')h+='<div class="row"><button class="btn pri" data-act="shear">Tác dụng lực</button><button class="btn" data-act="shearreset">Đặt lại</button></div>';
+    if(S4.tab==='cond')h+='<div class="row">'+Object.keys(SAMP).map(k=>'<button class="chip" data-samp="'+k+'" aria-pressed="'+(S4.sample===k)+'">'+SAMP[k].n+'</button>').join('')+'</div>';}
+  if(scene===5)h='<div style="color:var(--mute)">Làm Phiếu học tập số 6 rồi kiểm tra trong khung phía trên. Các tab: Luyện tập, Muối ăn và Na⁺, Giới hạn mô phỏng, Phiếu kiểm tra.</div>'.replace('Na⁺','Na<sup>+</sup>');
+  c.innerHTML=h;
+  if(scene===1)s1ui();if(scene===2)s2ui();if(scene===3){syncC3UI();lastC3='';}if(scene===4)syncS4UI();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.go)gotoScene(+d.go);
+  if(d.intro){introPhase=+d.intro;}
+  if(d.el){s1pick(d.el);renderCtrl();}
+  if(d.act==='strip')s1strip();if(d.act==='gain')s1gain();if(d.act==='s1reset')s1pick(S1.sym);
+  if(d.pair){const p=d.pair.split(',');s2setup(p[0],p[1]);renderCtrl();}
+  if(d.act==='react')s2start();if(d.act==='s2reset'){s2reset();}
+  if(d.act==='c3build')crystalBuild();if(d.act==='c3sel')crystalSelectCenter();if(d.act==='c3clear'){C3.sel=null;}if(d.act==='c3reset')crystalReset();
+  if(d.s4)s4tab(d.s4);if(d.act==='meltgo'){clearTimers();meltGo();}if(d.act==='shear')shearGo();if(d.act==='shearreset')shearReset();
+  if(d.samp)condSet(d.samp);
+  if(d.doc){docTab=d.doc;docRender();}
+  if(d.q!==undefined){const i=+d.q,j=+d.o;if(answered[i]===undefined){answered[i]=j;if(j===QZ[i][2])score++;docRender();}}
+  if(d.rev!==undefined){const x=$('rev'+d.rev);x.style.display='block';b.style.display='none';}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.name==='c3mode'){C3.mode=t.value;}if(t.name==='c3hide'){C3.hide=t.value;}
+  if(t.id==='c3n'){C3.N=+t.value;C3.sel=null;C3.layersF=C3.N;}if(t.id==='c3auto'){C3.auto=t.checked;}
+  if(t.id==='s4mat'){S4.mat=t.value;S4.tw=null;S4.Tc=25;syncS4UI();}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='s4T'){S4.tw=null;meltSetT(+t.value);$('s4Tv').textContent=Math.round(S4.Tc);}if(t.id==='gs')saltUpdate();});
+
+/* ================= ĐIỀU HƯỚNG CẢNH ================= */
+function gotoScene(n){
+  scene=n;$('sum').style.display='none';$('doc').style.display=n===5?'block':'none';
+  document.querySelectorAll('#tabs button').forEach((b,i)=>b.setAttribute('aria-current',i===n));
+  if(n===2&&!S2.atoms.length)s2setup('Na','Cl');if(n===1&&!S1.sh.length)s1pick('Na');if(n===4&&!S4.ions.length)melt_init();if(n===4&&S4.tab==='cond')condSet(S4.sample);
+  if(n===5)docRender();renderCtrl();
+}
+function showSum(n){const t={1:'<b>Nguyên tử nhường e → cation:</b> M → M^{n+} + ne.<br><b>Nguyên tử nhận e → anion:</b> X + ne → X^{n−}.<br>Điện tích ion bằng số e nhường hoặc nhận; ion bền nhờ cấu hình khí hiếm.',
+  2:'<b>Liên kết ion</b> được hình thành bởi lực hút tĩnh điện giữa các ion mang điện tích trái dấu, thường giữa kim loại điển hình và phi kim điển hình. Hợp chất tạo bởi các ion gọi là <b>hợp chất ion</b>.',
+  3:'<b>Hợp chất ion:</b> rắn, khó nóng chảy, khó bay hơi, giòn; dẫn điện khi nóng chảy hoặc tan trong nước; không dẫn điện ở trạng thái rắn.'}[n];const s=$('sum');s.innerHTML=html(t);s.style.display='block';}
+function runCmd(c){const i=c.indexOf(':'),k=i<0?c:c.slice(0,i),a=i<0?'':c.slice(i+1);
+  switch(k){
+  case 'goto':gotoScene(+a);break;
+  case 'intro':introPhase=+a;if(scene!==0)gotoScene(0);else renderCtrl();break;
+  case 'pick':if(scene!==1)gotoScene(1);s1pick(a);renderCtrl();break;
+  case 'strip':for(let n=0;n<+a;n++)after(n*750,s1strip);break;
+  case 'gain':for(let n=0;n<+a;n++)after(n*750,s1gain);break;
+  case 'summary':showSum(+a);break;
+  case 'pair':{const p=a.split(',');if(scene!==2)gotoScene(2);s2setup(p[0],p[1]);renderCtrl();break;}
+  case 'react':after(400,s2start);break;
+  case 'crystalReset':crystalReset();break;case 'crystalBuild':crystalBuild();break;
+  case 'crystalMode':C3.mode=a;syncC3UI();break;case 'crystalRotate':C3.auto=true;C3.sel=null;syncC3UI();break;
+  case 'crystalSelectCenter':crystalSelectCenter();break;case 'crystalHide':C3.hide=a;syncC3UI();break;
+  case 'tab':s4tab(a);break;case 'melt':meltGo();break;case 'shear':shearReset();after(500,shearGo);break;case 'cond':condSet(a);break;
+  case 'sub':docTab=a;if(scene!==5)gotoScene(5);else docRender();break;
+  }}
+const SC=[drawIntro,drawS1,drawS2,drawS3,drawS4,()=>{}];
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  ctx.setTransform(K*DPR,0,0,K*DPR,0,0);drawBg();try{SC[scene](dt);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+
+/* ================= GIÁO VIÊN: LỜI GIẢNG + GIỌNG ĐỌC ================= */
+let cur=-1,playing=false,tok=0,viVoice=null,voiceOn=true,rate=1,sentTimer=null,cdTimer=null,cdTick=null;
+const synth=window.speechSynthesis||null;
+const SAY=[['ION LAB','ai on lép'],['sodium','sô đi um'],['chlorine','clo rin'],['chloride','clo rai'],['magnesium','mác nê di'],['aluminium','a lu mi ni um'],['calcium','can xi'],['oxygen','ốc xi gien'],['oxide','ốc xít'],['fluorine','flo rin'],['sulfur','sun phơ'],['neon','nê on'],['argon','ác gông'],['cation','ca ti on'],['anion','a ni on'],['octet','óc tét'],['electron','i lếch trôn'],['proton','prô tôn'],['miligam','mi li gam'],['ion','i on'],['Kiểm tra','Kiểm tra']];
+function toSpeech(t){let s=t;SAY.forEach(([a,b])=>{s=s.replace(new RegExp('\\b'+a+'\\b','gi'),b);});return s;}
+function splitSay(t){return t.trim().split(/(?<=[.?!])\s+/).filter(Boolean);}
+const ATIMES={"1": {"dur": 13.94, "t": [[0.25, 0.88], [1.43, 3.91], [4.46, 6.73], [7.28, 10.68], [11.23, 13.19]]}, "2": {"dur": 21.26, "t": [[0.25, 3.24], [3.79, 10.06], [10.61, 13.17], [13.87, 20.36]]}, "3": {"dur": 13.85, "t": [[0.25, 7.5], [8.05, 9.13], [9.68, 13.1]]}, "4": {"dur": 15.86, "t": [[0.25, 0.62], [1.17, 2.22], [2.77, 7.37], [7.92, 10.13], [10.68, 15.11]]}, "5": {"dur": 9.03, "t": [[0.25, 6.19], [6.74, 8.28]]}, "6": {"dur": 18.92, "t": [[0.25, 4.83], [5.38, 6.63], [7.18, 10.02], [10.57, 18.17]]}, "7": {"dur": 12.61, "t": [[0.25, 2.44], [2.99, 7.8], [8.35, 11.86]]}, "8": {"dur": 14.37, "t": [[0.25, 1.17], [1.72, 5.86], [6.41, 10.77], [11.32, 13.62]]}, "9": {"dur": 11.64, "t": [[0.25, 5.85], [6.4, 10.89]]}, "10": {"dur": 11.0, "t": [[0.25, 4.05], [4.6, 10.25]]}, "11": {"dur": 7.71, "t": [[0.25, 2.35], [3.05, 3.71], [4.26, 6.96]]}, "12": {"dur": 16.03, "t": [[0.25, 3.33], [3.88, 6.29], [6.84, 11.39], [11.94, 15.28]]}, "13": {"dur": 11.94, "t": [[0.25, 5.05], [5.6, 11.19]]}, "14": {"dur": 18.09, "t": [[0.25, 5.09], [5.64, 11.88], [12.43, 17.34]]}, "15": {"dur": 11.3, "t": [[0.25, 1.63], [2.18, 6.65], [7.2, 10.55]]}, "16": {"dur": 12.71, "t": [[0.25, 4.74], [5.29, 8.85], [9.4, 11.96]]}, "17": {"dur": 10.92, "t": [[0.25, 3.37], [3.92, 5.46], [6.01, 7.74], [8.29, 10.17]]}, "18": {"dur": 12.28, "t": [[0.25, 0.97], [1.52, 2.9], [3.45, 8.21], [8.76, 11.53]]}, "19": {"dur": 13.53, "t": [[0.25, 2.05], [2.6, 8.85], [9.4, 12.78]]}, "20": {"dur": 11.86, "t": [[0.25, 4.66], [5.21, 7.84], [8.39, 11.11]]}, "21": {"dur": 19.49, "t": [[0.25, 4.04], [4.59, 8.06], [8.61, 15.51], [16.06, 18.74]]}, "22": {"dur": 23.73, "t": [[0.25, 0.75], [1.3, 2.2], [2.75, 9.15], [9.7, 15.36], [15.91, 22.98]]}, "23": {"dur": 10.62, "t": [[0.25, 1.63], [2.18, 7.56], [8.11, 9.87]]}, "24": {"dur": 19.33, "t": [[0.25, 1.91], [2.46, 5.67], [6.22, 9.13], [9.68, 14.94], [15.49, 18.58]]}, "25": {"dur": 12.79, "t": [[0.25, 6.92], [7.47, 12.04]]}, "26": {"dur": 14.54, "t": [[0.25, 1.49], [2.04, 8.08], [8.63, 13.79]]}, "27": {"dur": 9.99, "t": [[0.25, 0.83], [1.38, 9.24]]}, "28": {"dur": 26.9, "t": [[0.25, 1.13], [1.68, 5.71], [6.26, 10.35], [10.9, 13.76], [14.46, 21.71], [22.26, 26.15]]}, "29": {"dur": 18.61, "t": [[0.25, 2.68], [3.23, 10.21], [10.76, 14.81], [15.36, 17.86]]}, "30": {"dur": 12.4, "t": [[0.25, 3.73], [4.28, 10.25], [10.8, 11.65]]}};
+const AU=new Audio();AU.preload='auto';let audioOK=true,auTick=null;
+const AUNOTE='Giọng đọc: cô giáo (nữ, giọng miền Bắc) đã được thu sẵn trong trang, có ngắt nghỉ theo dấu câu. Nếu không nghe thấy, hãy bấm “Thử giọng” và kiểm tra âm lượng.';
+function auStop(){clearInterval(auTick);auTick=null;AU.onended=null;AU.onerror=null;try{AU.pause();}catch(e){}}
+function auFile(id){return 'audio/s'+String(id).padStart(2,'0')+'.mp3';}
+let ttsBroken=false,ttsFail=0,selVoice=null,pool=[];
+const NOVI='Máy chưa có giọng tiếng Việt. Bấm “Thử giọng”; nếu vẫn không nghe, hãy cài giọng tiếng Việt (Windows: Cài đặt > Thời gian và ngôn ngữ > Giọng nói; macOS: Cài đặt > Trợ năng > Nội dung được đọc > Quản lý giọng > Vietnamese). Mở bằng Chrome hoặc Edge trên máy tính cho chắc. Lời giảng vẫn hiện phụ đề.';
+function loadVoices(){
+  const note=$('vnote'),sel=$('voicesel');
+  if(audioOK){sel.style.display='none';note.textContent=AUNOTE;return;}
+  if(!synth){selVoice=null;sel.style.display='none';ttsBroken=true;note.textContent='Trình duyệt này không có giọng đọc: lời giảng hiện dưới dạng phụ đề và tự chuyển theo thời gian đọc.';return;}
+  const all=synth.getVoices(),vi=all.filter(v=>/^vi/i.test(v.lang));pool=vi.length?vi:all;
+  sel.innerHTML=pool.map((v,i)=>'<option value="'+i+'">'+v.name+(vi.length?'':' ('+v.lang+')')+'</option>').join('');
+  selVoice=vi[0]||null;sel.style.display=pool.length>1?'':'none';sel.onchange=()=>{selVoice=pool[+sel.value];};
+  note.textContent=vi.length?'Giọng đọc tiếng Việt: '+vi[0].name+'. Nếu không nghe thấy, bấm “Thử giọng” và kiểm tra âm lượng, tab không bị tắt tiếng.':NOVI;
+}
+function setCaption(sents,k){$('cap').innerHTML=sents.map((s,i)=>'<span class="'+(i===k?'cur':'')+'">'+s+'</span>').join(' ');}
+function cancelSpeech(){auStop();clearTimeout(sentTimer);sentTimer=null;if(synth)try{synth.cancel();}catch(e){}$('av').classList.remove('on');}
+function stopCountdown(){clearTimeout(cdTimer);clearInterval(cdTick);$('note').textContent=curNote();}
+function curNote(){return cur>=0&&STEPS[cur].note?'Ghi chú GV: '+STEPS[cur].note:'';}
+function renderStepUI(i){
+  const s=STEPS[i];$('stepno').textContent='Bước '+s.id+'/'+STEPS.length+' · '+s.hd+' · '+s.phut+' phút';$('steptitle').textContent=s.title;
+  $('prog').style.width=((i+1)/STEPS.length*100)+'%';$('hs').innerHTML=html(s.hs||'–');
+  $('q').innerHTML=s.q?html(s.q):'Không có câu hỏi ở bước này.';const ab=$('ansbtn'),an=$('ans');an.style.display='none';an.innerHTML=html(s.a||'');ab.style.display=s.q&&s.a?'':'none';ab.textContent='Xem đáp án';
+  $('sim').innerHTML=html(s.sim);$('note').textContent=curNote();
+  document.querySelectorAll('#list button').forEach((b,k)=>b.classList.toggle('on',k===i));
+  const on=document.querySelector('#list button.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'});
+  $('start').style.display='none';$('play').textContent=playing?'⏸ Tạm dừng':'▶ Phát';
+}
+function execCmds(cmds,my){let i=0;const nxt=()=>{if(my!==tok)return;while(i<cmds.length){const c=cmds[i++];if(c.startsWith('wait:')){after(+c.slice(5),nxt);return;}try{runCmd(c);}catch(e){console.error(c,e);}}};nxt();}
+function trySpeak(txt,onstarted,onfinished){
+  const u=new SpeechSynthesisUtterance(toSpeech(txt));u.lang='vi-VN';if(selVoice)u.voice=selVoice;u.rate=rate;
+  let started=false,ended=false;
+  const fin=ok=>{if(ended)return;ended=true;clearTimeout(watch);clearTimeout(guard);onfinished(ok);};
+  u.onstart=()=>{started=true;ttsFail=0;$('av').classList.add('on');onstarted&&onstarted();};
+  u.onend=()=>fin(true);u.onerror=()=>fin(started);
+  const watch=setTimeout(()=>{if(!started){try{synth.cancel();}catch(e){}fin(false);}},3500);
+  const guard=setTimeout(()=>fin(started),Math.max(6000,txt.length*160/rate));
+  setTimeout(()=>{try{synth.resume();synth.speak(u);}catch(e){fin(false);}},120);
+}
+function speakSent(txt,my,onend){
+  if(!(voiceOn&&synth&&!ttsBroken))return false;
+  trySpeak(txt,null,ok=>{if(my!==tok)return;if(!ok){ttsFail++;if(ttsFail>=2){ttsBroken=true;$('vnote').textContent='Khung này không phát được giọng đọc (trình duyệt chặn hoặc chưa có giọng tiếng Việt). Đang dùng phụ đề. '+NOVI;}}onend();});
+  return true;}
+$('vtest').onclick=()=>{
+  tok++;cancelSpeech();const note=$('vnote');
+  if(audioOK){
+    note.textContent='Đang phát thử giọng cô giáo…';AU.src=auFile(1);AU.playbackRate=rate;
+    AU.onerror=()=>{audioOK=false;note.textContent='Không tải được file giọng cô giáo. Chuyển sang giọng đọc của trình duyệt. Bấm “Thử giọng” lần nữa.';loadVoices();};
+    const p=AU.play();
+    if(p&&p.then)p.then(()=>{$('av').classList.add('on');note.textContent='Đang phát giọng cô giáo. Nếu không nghe thấy, hãy kiểm tra âm lượng, loa và tab có bị tắt tiếng không.';setTimeout(()=>{if(!playing){auStop();$('av').classList.remove('on');note.textContent=AUNOTE;}},5200);}).catch(()=>{note.textContent='Trình duyệt chặn phát âm thanh. Hãy bấm lại “Thử giọng” hoặc cho phép âm thanh cho trang này.';});
+    return;}
+  if(!synth){note.textContent='Trình duyệt này không hỗ trợ giọng đọc.';return;}
+  ttsBroken=false;ttsFail=0;try{synth.cancel();}catch(e){}note.textContent='Đang thử giọng…';
+  trySpeak('Xin chào các em, đây là giọng giáo viên của ION LAB.',()=>{note.textContent='Đã phát giọng đọc. Nếu bạn không nghe thấy, hãy kiểm tra âm lượng, loa và tab có bị tắt tiếng không.';},ok=>{$('av').classList.remove('on');if(!ok){ttsBroken=true;note.textContent='Không phát được giọng đọc ở khung này. '+NOVI;}});
+};
+function gotoStep(i){
+  i=clamp(i,0,STEPS.length-1);tok++;const my=tok;cur=i;clearTimers();cancelSpeech();stopCountdown();
+  $('sum').style.display='none';renderStepUI(i);
+  const s=STEPS[i],sents=splitSay(s.say);let fired=false;
+  const fire=()=>{if(fired)return;fired=true;execCmds(s.do,my);};
+  const finish=()=>{fire();$('av').classList.remove('on');
+    if(playing){if(i>=STEPS.length-1){playing=false;$('play').textContent='▶ Phát lại';return;}
+      let n=Math.max(1,s.wait);const upd=()=>{$('note').textContent='Tự chuyển sang bước '+(i+2)+' sau '+n+' giây…';};upd();
+      cdTick=setInterval(()=>{n--;if(n>0)upd();},1000);cdTimer=setTimeout(()=>{clearInterval(cdTick);if(playing&&my===tok)gotoStep(i+1);},n*1000);}};
+  const T=ATIMES[s.id];
+  if(voiceOn&&audioOK&&T&&T.t.length===sents.length){
+    let k=-1,began=false;
+    const show=j=>{k=j;setCaption(sents,j);if(j===s.doAt)fire();};
+    const fallback=()=>{if(my!==tok)return;audioOK=false;auStop();$('vnote').textContent='Không phát được file giọng cô giáo; chuyển sang giọng của trình duyệt (nếu có) và phụ đề.';loadVoices();gotoStep(i);};
+    AU.src=auFile(s.id);AU.playbackRate=rate;
+    AU.onended=()=>{if(my!==tok)return;clearInterval(auTick);auTick=null;show(sents.length-1);finish();};
+    AU.onerror=fallback;
+    show(0);
+    auTick=setInterval(()=>{if(my!==tok){clearInterval(auTick);return;}
+      const t=AU.currentTime;let j=0;for(let x=0;x<T.t.length;x++)if(t>=T.t[x][0]-0.08)j=x;if(j!==k)show(j);},80);
+    const p=AU.play();
+    if(p&&p.then)p.then(()=>{began=true;if(my===tok)$('av').classList.add('on');}).catch(err=>{
+      if(my!==tok)return;
+      if(err&&err.name==='NotAllowedError'){setPlaying(false);clearInterval(auTick);$('vnote').textContent='Trình duyệt chặn tự phát âm thanh. Bấm “▶ Phát” để nghe tiếp.';}
+      else fallback();});
+    return;
+  }
+  const next=k=>{
+    if(my!==tok)return;
+    if(k>=sents.length){finish();return;}
+    setCaption(sents,k);if(k===s.doAt)fire();
+    const t=sents[k];
+    if(!speakSent(t,my,()=>next(k+1))){sentTimer=setTimeout(()=>next(k+1),(500+t.length*62)/rate);}
+  };
+  next(0);
+}
+function setPlaying(p){playing=p;$('play').textContent=p?'⏸ Tạm dừng':'▶ Phát';}
+$('start').onclick=()=>{setPlaying(true);gotoStep(0);};
+$('play').onclick=()=>{if(playing){setPlaying(false);tok++;cancelSpeech();stopCountdown();}else{setPlaying(true);gotoStep(cur<0?0:(cur>=STEPS.length-1&&!$('prog').style.width.startsWith('0')?cur:cur));}};
+$('next').onclick=()=>gotoStep(cur<0?0:cur+1);
+$('prev').onclick=()=>gotoStep(cur<=0?0:cur-1);
+$('voice').onchange=e=>{voiceOn=e.target.checked;if(!voiceOn)cancelSpeech();};
+$('rate').oninput=e=>{rate=+e.target.value;AU.playbackRate=rate;};
+$('ansbtn').onclick=()=>{const a=$('ans');const show=a.style.display==='none';a.style.display=show?'block':'none';$('ansbtn').textContent=show?'Ẩn đáp án':'Xem đáp án';};
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click();});
+
+/* ================= KHỞI TẠO ================= */
+(function init(){
+  const st=document.createElement('style');st.textContent=
+  '.kvgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.kv{background:var(--soft);padding:6px 10px;border-radius:8px;display:flex;justify-content:space-between;gap:10px;font-size:14px}.kv.wide{grid-column:1/-1}.kv span{color:var(--mute)}.kv b{text-align:right}'+
+  '.lbl{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}'+
+  '.chip{border:1px solid var(--line);background:var(--soft);padding:6px 12px;border-radius:999px;cursor:pointer;font-weight:600}.chip[aria-pressed="true"]{background:var(--acc);color:var(--accink);border-color:var(--acc)}'+
+  'fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:4px 10px 6px}legend{font-size:12px;color:var(--mute);padding:0 4px}fieldset label{margin-right:8px;white-space:nowrap}'+
+  '.qz{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}@media(max-width:600px){.opts{grid-template-columns:1fr}}'+
+  '.opt{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:7px 10px;text-align:left;cursor:pointer}.opt[data-st="ok"]{background:#1d8d58;color:#fff;border-color:#1d8d58}.opt[data-st="bad"]{background:var(--bad);color:#fff;border-color:var(--bad)}.exp{margin-top:8px;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:14px}'+
+  '.bar{position:relative;height:18px;background:var(--soft);border:1px solid var(--line);border-radius:9px;margin-top:10px}.bar .ok{position:absolute;top:0;bottom:0;background:rgba(39,160,106,.35);border-radius:9px}.bar .mk{position:absolute;top:-5px;width:4px;height:26px;background:var(--amber);border-radius:2px;margin-left:-2px}.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}'+
+  '.lim li{margin-bottom:8px}:root{--ani2:#1d8d58}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ani2:#4fd69a}}:root[data-theme="dark"]{--ani2:#4fd69a}';
+  document.head.appendChild(st);
+  $('tabs').innerHTML=SCN.map((n,i)=>'<button data-tab="'+i+'">'+n+'</button>').join('');
+  $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){clearTimers();gotoScene(+b.dataset.tab);}};
+  let g='',last='';STEPS.forEach((s,i)=>{if(s.hd!==last){g+='<div class="g">'+s.hd+'</div>';last=s.hd;}g+='<button data-st="'+i+'">'+s.id+'. '+s.title+'</button>';});
+  $('list').innerHTML=g;$('list').onclick=e=>{const b=e.target.closest('button');if(b){setPlaying(false);gotoStep(+b.dataset.st);}};
+  resize();addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe(cv);
+  s1pick('Na');s2setup('Na','Cl');melt_init();condSet('solid');crystalReset();
+  gotoScene(0);
+  if(synth){loadVoices();synth.onvoiceschanged=loadVoices;}else loadVoices();
+  requestAnimationFrame(frame);
+})();
+
+
+</script>
+</body>
+</html>
