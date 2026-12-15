@@ -263,17 +263,14 @@ function drawS1(dt){
   const e=EL[S1.sym],sc=s1sc(),R=s1rules(),tot=s1total(),re=clamp(sc*5.4,8,12),q=S1.q;
   FLY.forEach(f=>f.dt=dt);
   drawAtomDetail(S1X,S1Y,sc,S1.sh,e.z,NEUT[S1.sym],q,T,re);
-  label(ionLabel(S1.sym,q),S1X,52,34,q>0?COL.cat:q<0?COL.ani:COL.txt);
-  const tl=wrapLines(R.done?(q>0?'Đã nhường đủ '+q+' e: '+ionLabel(S1.sym,q)+' bền, giống khí hiếm '+NOBLE[tot]:'Đã nhận đủ '+(-q)+' e: '+ionLabel(S1.sym,q)+' bền, giống khí hiếm '+NOBLE[tot]):R.tend,600,15);
-  tl.slice(0,2).forEach((l,i)=>label(l,S1X,80+i*19,15,R.done?'#12804a':COL.hl,'center','500'));
+  if(q!==0)label(ionLabel(S1.sym,q),S1X,52,34,q>0?COL.cat:q<0?COL.ani:COL.txt);
   elCard(22,110,S1.sym);
   // chú giải như hình SGK
   pill(690,120,240,200,'rgba(255,255,255,.88)','rgba(22,80,130,.22)');
   [[0,e.z,'proton'],[1,tot,'electron'],[2,NEUT[S1.sym],'neutron']].forEach(([k,n,name])=>{const y=165+k*58;
     k===0?protonBall(722,y,17):k===1?eMinus(722,y,17):neutronBall(722,y,17);
     label('=',775,y+11,30,COL.txt,'center','500');label(String(n),835,y+14,38,COL.txt,'center','700');label(name,870,y+6,13,COL.dim,'left','400');});
-  label('Điện tích = '+e.z+' − '+tot+' = '+(e.z-tot>0?'+':e.z-tot<0?'−':'')+Math.abs(e.z-tot),810,352,16,e.z-tot>0?COL.cat:e.z-tot<0?COL.ani:COL.txt,'center','600');
-  pill(690,372,240,86,'rgba(255,255,255,.88)','rgba(22,80,130,.22)');label('e^{−} tự do (bể electron)',810,392,12,COL.dim,'center','500');
+  pill(690,372,240,86,'rgba(255,255,255,.88)','rgba(22,80,130,.22)');label('e^{−} tự do',810,392,12,COL.dim,'center','500');
   for(let i=0;i<S1.tank;i++)eMinus(716+(i%6)*30,425-Math.floor(i/6)*0,10);
   // giải thích khi nút chuyển xám
   const items=[];if(!R.canStrip)items.push(['',R.rs]);if(!R.canGain)items.push(['',R.rg]);
