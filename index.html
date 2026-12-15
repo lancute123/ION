@@ -9,10 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Lab bench: dark stage on the left, teacher panel on the right. Cation violet, anion green, electron amber. */
-:root{--bg:#e9eff2;--panel:#fff;--ink:#10303d;--mute:#58717e;--line:#cdd9e0;--acc:#0b7a75;--accink:#fff;--amber:#e0a21b;--cat:#6a57d4;--ani:#27a06a;--bad:#d84a3a;--soft:#f2f6f8;--stage:#0c1f2c}
-:root:not([data-theme="light"]){color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a161d;--panel:#11252f;--ink:#e5eff3;--mute:#93abb6;--line:#24404b;--acc:#38c4b9;--accink:#06201f;--soft:#0d1e26;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0a161d;--panel:#11252f;--ink:#e5eff3;--mute:#93abb6;--line:#24404b;--acc:#38c4b9;--accink:#06201f;--soft:#0d1e26;color-scheme:dark}
+:root{--bg:#eaf5ff;--panel:#fff;--ink:#12324a;--mute:#4d6b82;--line:#c5ddf0;--acc:#1668c7;--accink:#fff;--amber:#f59f00;--cat:#6a57d4;--ani:#1d8d58;--bad:#d84a3a;--soft:#f1f8ff;--stage:#f4faff;--ani2:#157a48;color-scheme:light}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
 button,select,input{font:inherit;color:inherit}
@@ -29,13 +26,14 @@ header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding:12px
 nav{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 nav button{border:1px solid var(--line);background:var(--soft);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:500}
 nav button[aria-current="true"]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
-main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px 20px;max-width:1500px;margin:0 auto}
-@media (max-width:1000px){main{grid-template-columns:1fr;padding:12px 16px}}
+main{padding:16px 20px;max-width:1140px;margin:0 auto}
+body{transition:padding-right .3s}@media (min-width:1100px){body.drawer-open{padding-right:390px}}
+@media (max-width:1000px){main{padding:12px 16px}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .stagewrap{position:relative;background:var(--stage);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
 #cv{display:block;width:100%;aspect-ratio:8/5;touch-action:none}
-#sum{position:absolute;left:5%;right:5%;bottom:5%;background:rgba(8,24,34,.94);border:1px solid #35c2b8;color:#e8f4f8;border-radius:10px;padding:14px 18px;font-size:16px;display:none}
-#sum b{color:#f0b93a}
+#sum{position:absolute;left:5%;right:5%;bottom:5%;background:rgba(255,255,255,.97);border:2px solid var(--acc);color:var(--ink);border-radius:10px;padding:14px 18px;font-size:16px;display:none}
+#sum b{color:#9a5b00}
 #doc{position:absolute;inset:0;background:var(--panel);overflow:auto;padding:16px;display:none}
 </style>
 <header>
@@ -51,9 +49,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16p
  </div>
  <div id="ctrl" class="card" style="margin-top:12px;padding:14px 16px"></div>
 </section>
-<aside>
+<aside id="drawer" aria-label="Giáo viên">
+<button id="handle" aria-expanded="false">◀ Giáo viên</button>
 <style>
-.teacher{padding:14px 16px;position:sticky;top:12px}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(390px,calc(100vw - 48px));z-index:20;transform:translateX(100%);transition:transform .3s}
+body.drawer-open #drawer{transform:none;box-shadow:-8px 0 24px rgba(18,50,74,.18)}
+#handle{position:absolute;left:-44px;top:40%;width:44px;padding:14px 0;border:0;border-radius:12px 0 0 12px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer;writing-mode:vertical-rl}
+.teacher{padding:14px 16px;height:100%;overflow:auto;border-radius:0;visibility:hidden;transition:visibility .3s}body.drawer-open .teacher{visibility:visible}
 .tinfo{display:flex;gap:12px;align-items:center}
 .av{width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--accink);display:grid;place-items:center;font-weight:700;flex:none;position:relative}
 .av.on::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--amber);animation:pulse 1.1s ease-in-out infinite}
@@ -92,15 +94,10 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:13px}
  </div>
  <div class="row" style="margin-top:10px;font-size:13px">
   <label><input type="checkbox" id="voice" checked> Giọng đọc</label>
-  <button class="btn" id="vtest">🔊 Thử giọng</button><select id="voicesel" aria-label="Chọn giọng"></select>
+  <select id="voicesel" aria-label="Chọn giọng"></select>
   <label>Tốc độ <input type="range" id="rate" min="0.8" max="1.3" step="0.05" value="1" style="width:80px"></label>
  </div>
  <div id="vnote" style="font-size:12px;color:var(--mute);margin-top:6px"></div>
- <div class="box"><h3>Học sinh làm</h3><div id="hs">–</div></div>
- <div class="box"><h3>Câu hỏi cho lớp</h3><div id="q">–</div><button class="btn" id="ansbtn" style="margin-top:6px;display:none">Xem đáp án</button><div id="ans"></div></div>
- <div id="note"></div>
- <details><summary>Thao tác trên màn hình (cho giáo viên)</summary><div id="sim" style="font-size:13px;margin-top:4px">–</div></details>
- <details><summary>Danh sách 30 bước</summary><div id="list"></div></details>
 </div>
 </aside>
 </main>
@@ -117,7 +114,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
 const lerp=(a,b,t)=>a+(b-a)*t;
 const gcd=(a,b)=>b?gcd(b,a%b):a;
-const COL={cat:'#8d79f0',catD:'#5b48c4',ani:'#34c27f',aniD:'#1d8d58',neu:'#8fa6b3',el:'#f4b92a',force:'#ff6b57',txt:'#e8f4f8',dim:'#8fb0c0'};
+const COL={cat:'#8d79f0',catD:'#5b48c4',ani:'#34c27f',aniD:'#1d8d58',neu:'#8fa6b3',el:'#f4b92a',force:'#d63a26',txt:'#12324a',dim:'#47697f',hl:'#8a5200'};
 function html(s){return String(s).replace(/\^\{([^}]*)\}/g,'<sup>$1</sup>').replace(/_\{([^}]*)\}/g,'<sub>$1</sub>');}
 function after(ms,fn){const id=setTimeout(fn,ms);timers.push(id);return id;}
 function clearTimers(){timers.forEach(clearTimeout);timers=[];}
@@ -129,8 +126,8 @@ function drawChem(s,x,y,size,color,align,weight){
   let cx=align==='center'?x-tot/2:align==='right'?x-tot:x;
   rs.forEach((r,i)=>{ctx.font=weight+' '+(r.m?size*.62:size)+'px '+FF;const dy=r.m==='sup'?-size*.38:r.m==='sub'?size*.2:0;ctx.fillText(r.t,cx,y+dy);cx+=ws[i];});
   ctx.restore();return tot;}
-function drawBg(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#10293a');g.addColorStop(1,'#091a26');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle='rgba(255,255,255,.04)';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<=W;x+=40){ctx.moveTo(x,0);ctx.lineTo(x,H);}for(let y=0;y<=H;y+=40){ctx.moveTo(0,y);ctx.lineTo(W,y);}ctx.stroke();}
+function drawBg(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#fbfdff');g.addColorStop(1,'#e2f1fd');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(22,104,199,.07)';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<=W;x+=40){ctx.moveTo(x,0);ctx.lineTo(x,H);}for(let y=0;y<=H;y+=40){ctx.moveTo(0,y);ctx.lineTo(W,y);}ctx.stroke();}
 function ball(x,y,r,c1,c2,alpha){ctx.save();if(alpha!==undefined)ctx.globalAlpha=alpha;const g=ctx.createRadialGradient(x-r*.35,y-r*.38,r*.1,x,y,r);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.restore();}
 function eDot(x,y,r){ball(x,y,r,'#fff3c4',COL.el);}
 function label(s,x,y,size,color,align,weight){return drawChem(s,x,y,size||16,color||COL.txt,align,weight);}
@@ -150,7 +147,7 @@ const shellR=(k,sc)=>(34+26*k)*sc;
 function ePos(x,y,sc,k,i,c,tm){const a=(i/c)*Math.PI*2+tm*(0.7/(k+1))+k*0.7;return [x+shellR(k,sc)*Math.cos(a),y+shellR(k,sc)*Math.sin(a)];}
 function drawAtom(x,y,sc,shells,z,q,tm,re){
   re=re||Math.max(3.2,5*sc);const tot=sum(shells);
-  shells.forEach((c,k)=>{ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,shellR(k,sc),0,7);ctx.stroke();});
+  shells.forEach((c,k)=>{ctx.strokeStyle='rgba(18,50,74,.28)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,shellR(k,sc),0,7);ctx.stroke();});
   const noble=!!NOBLE[tot]&&q!==0;
   if(noble){ctx.save();ctx.strokeStyle='rgba(76,230,150,.75)';ctx.lineWidth=3;ctx.shadowColor='#4ce696';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(x,y,shellR(shells.length-1,sc)+8*sc,0,7);ctx.stroke();ctx.restore();}
   const nr=20*sc,c1=q>0?COL.cat:q<0?COL.ani:COL.neu,c2=q>0?COL.catD:q<0?COL.aniD:'#5c7684';
@@ -165,6 +162,22 @@ function drawFly(re){for(let i=FLY.length-1;i>=0;i--){const f=FLY[i];f.t+=f.dt;c
   const x=lerp(f.x0,f.x1,e),y=lerp(f.y0,f.y1,e)-f.arc*Math.sin(Math.PI*p);ctx.save();ctx.globalAlpha=f.fade?1-p:1;ctx.shadowColor=COL.el;ctx.shadowBlur=12;if(f.o)eMinus(x,y,re||10);else eDot(x,y,re||7);ctx.restore();
   if(p>=1){FLY.splice(i,1);if(f.end)f.end();}}}
 
+/* ---- mẫu chất theo màu thật ---- */
+const SUB={Li:['metal','#dfe3e6','trắng bạc'],Be:['metal','#a9afb5','xám thép'],Na:['metal','#dde1e4','trắng bạc'],Mg:['metal','#d3d7da','trắng bạc'],Al:['metal','#cdd3d8','trắng bạc'],K:['metal','#d9dde2','trắng bạc'],Ca:['metal','#c9c9c2','trắng xám'],
+ O:['gas','rgba(255,255,255,0)','khí không màu','O_{2}'],F:['gas','rgba(240,232,120,.45)','khí vàng rất nhạt','F_{2}'],S:['powder','#f4d90f','rắn, vàng','S'],Cl:['gas','rgba(188,204,40,.55)','khí vàng lục','Cl_{2}'],Br:['liquid','#8e2a12','lỏng, nâu đỏ','Br_{2}']};
+function sampleArt(x,y,kind,col){
+  ctx.save();ctx.strokeStyle='#5f7482';ctx.lineWidth=1.5;ctx.fillStyle=col;
+  if(kind==='metal'){const g=ctx.createLinearGradient(x-34,y-18,x+34,y+18);g.addColorStop(0,'#ffffff');g.addColorStop(.35,col);g.addColorStop(.7,'#8d969d');g.addColorStop(1,col);ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x-34,y-18,68,36,7);ctx.fill();ctx.stroke();}
+  else if(kind==='gas'||kind==='liquid'){ctx.beginPath();ctx.moveTo(x-10,y-26);ctx.lineTo(x-10,y-10);ctx.lineTo(x-30,y+22);ctx.lineTo(x+30,y+22);ctx.lineTo(x+10,y-10);ctx.lineTo(x+10,y-26);ctx.closePath();
+    if(kind==='gas'){ctx.fill();ctx.stroke();}else{ctx.stroke();ctx.beginPath();ctx.moveTo(x-19,y+4);ctx.lineTo(x-30,y+22);ctx.lineTo(x+30,y+22);ctx.lineTo(x+19,y+4);ctx.closePath();ctx.fill();ctx.stroke();}}
+  else if(kind==='powder'){ctx.beginPath();ctx.moveTo(x-38,y+18);ctx.quadraticCurveTo(x,y-42,x+38,y+18);ctx.closePath();ctx.fill();ctx.stroke();}
+  else [[-30,0,20],[-6,6,15],[12,-6,24]].forEach(([dx,dy,d])=>{ctx.beginPath();ctx.rect(x+dx,y+dy,d,d);ctx.fill();ctx.stroke();});
+  ctx.restore();}
+function sampleCard(x,y,kind,col,note,name){
+  pill(x,y,156,116,'rgba(255,255,255,.92)','rgba(22,80,130,.22)');
+  label(name?'Mẫu thật: '+name:'Mẫu thật',x+78,y+20,13,COL.txt,'center','600');sampleArt(x+78,y+60,kind,col);label(note,x+78,y+104,12,COL.dim,'center','500');}
+function elCard(x,y,k){const u=SUB[k];sampleCard(x,y,u[0],u[1],u[2],u[3]||k);}
+
 /* ================= CẢNH 0: MỞ ĐẦU ================= */
 const CI={N:3,mode:'solid',hide:'none',yaw:.6,pitch:.45,layersF:3,sel:null};
 let introPhase=1;
@@ -173,32 +186,32 @@ function drawIntro(dt){
   const p=introPhase;
   if(p<3){
     // thẻ Na
-    pill(60,110,250,330,'rgba(255,255,255,.06)','rgba(255,255,255,.18)');
+    pill(60,110,250,330,'rgba(255,255,255,.88)','rgba(22,80,130,.22)');
     const g=ctx.createLinearGradient(100,220,270,320);g.addColorStop(0,'#e9eef2');g.addColorStop(.5,'#aeb9c2');g.addColorStop(1,'#cfd8de');
     ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(110,225,150,90,8);ctx.fill();ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(116,231,60,8);
     label('Na',185,285,34,'#33414a','center','700');
     label('Sodium',185,145,22,COL.txt);label('kim loại mềm, cắt được bằng dao',185,175,13,COL.dim,'center','400');
-    label('nóng chảy ≈ 98 °C',185,395,16,COL.el);label('phản ứng mạnh với nước',185,420,13,COL.dim,'center','400');
+    label('nóng chảy ≈ 98 °C',185,395,16,COL.hl);label('phản ứng mạnh với nước',185,420,13,COL.dim,'center','400');
     // thẻ Cl2
-    pill(330,110,250,330,'rgba(255,255,255,.06)','rgba(255,255,255,.18)');
-    for(let k=0;k<6;k++){const a=T*.6+k*1.1;ctx.fillStyle='rgba(120,220,120,'+(.08+.04*(k%3))+')';ctx.beginPath();ctx.arc(455+Math.cos(a)*60,285+Math.sin(a*1.3)*50,50+k*4,0,7);ctx.fill();}
-    ball(425,285,34,'#d5f29a','#6fa83a');ball(485,285,34,'#d5f29a','#6fa83a');label('Cl_{2}',455,345,22,'#1c3410');
+    pill(330,110,250,330,'rgba(255,255,255,.88)','rgba(22,80,130,.22)');
+    for(let k=0;k<6;k++){const a=T*.6+k*1.1;ctx.fillStyle='rgba(188,204,40,'+(.12+.05*(k%3))+')';ctx.beginPath();ctx.arc(455+Math.cos(a)*60,285+Math.sin(a*1.3)*50,50+k*4,0,7);ctx.fill();}
+    ball(425,285,34,'#eef58a','#b4bf1f');ball(485,285,34,'#eef58a','#b4bf1f');label('Cl_{2}',455,345,22,'#3a3d00');
     label('Chlorine',455,145,22,COL.txt);label('khí vàng lục, độc',455,175,13,COL.dim,'center','400');
-    label('khí ở điều kiện thường',455,395,16,COL.el);label('không làm thí nghiệm thật',455,420,13,COL.dim,'center','400');
-    if(p===1){label('?',665,300,70,'rgba(255,255,255,.35)','center','700');}
+    label('khí ở điều kiện thường',455,395,16,COL.hl);label('không làm thí nghiệm thật',455,420,13,COL.dim,'center','400');
+    if(p===1){label('?',665,300,70,'rgba(18,50,74,.3)','center','700');}
   }
   if(p===2){
     ctx.save();ctx.strokeStyle=COL.el;ctx.fillStyle=COL.el;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(600,285);ctx.lineTo(660,285);ctx.stroke();ctx.beginPath();ctx.moveTo(660,271);ctx.lineTo(684,285);ctx.lineTo(660,299);ctx.fill();ctx.restore();
     label('Na + Cl_{2}',632,255,16,COL.txt);
     renderCrystal(CI,820,275,.46);
-    label('Sodium chloride (muối ăn)',820,150,18,COL.txt);
-    label('chất rắn, trắng',820,452,15,COL.dim,'center','400');label('nóng chảy ở 801 °C',820,478,17,COL.el);
+    label('Sodium chloride (muối ăn)',820,150,18,COL.txt);sampleArt(820,416,'crystal','#ffffff');
+    label('chất rắn, trắng',820,452,15,COL.dim,'center','400');label('nóng chảy ở 801 °C',820,478,17,COL.hl);
     label('dẫn điện khi nóng chảy hoặc tan trong nước',820,504,13,COL.dim,'center','400');
   }
   if(p===3){
     label('Quy tắc octet: lớp ngoài cùng đạt cấu hình của khí hiếm',W/2,70,22,COL.txt);
     [['He',[2]],['Ne',[2,8]],['Ar',[2,8,8]]].forEach(([n,sh],i)=>{const x=170+i*310;drawAtom(x,300,1.15*(i==2?.78:1),sh,[2,10,18][i]===0?0:[2,10,18][i],0,T,6);label(n,x,500,22,COL.txt);label(i===0?'2 electron':'8 electron lớp ngoài cùng',x,525,14,COL.dim,'center','400');});
-    label('Nguyên tử khác đạt cấu hình này bằng cách nhường, nhận hoặc góp electron',W/2,565,15,COL.el,'center','500');
+    label('Nguyên tử khác đạt cấu hình này bằng cách nhường, nhận hoặc góp electron',W/2,565,15,COL.hl,'center','500');
   }
 }
 
@@ -212,7 +225,7 @@ function neutronBall(x,y,r){ball(x,y,r,'#a9d4f7','#3f86c9');}
 function nucleusCluster(x,y,R,p,n){const tot=p+n,c=R/(Math.sqrt(tot)+.9),rb=c*.86;
   for(let i=0;i<tot;i++){const isP=Math.floor((i+1)*p/tot)>Math.floor(i*p/tot),r=c*Math.sqrt(i+.5),a=i*2.39996;const px=x+r*Math.cos(a),py=y+r*Math.sin(a);isP?protonBall(px,py,rb):neutronBall(px,py,rb);}}
 function drawAtomDetail(x,y,sc,shells,z,n,q,tm,re){
-  shells.forEach((c,k)=>{ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,shellR(k,sc),0,7);ctx.stroke();});
+  shells.forEach((c,k)=>{ctx.strokeStyle='rgba(18,50,74,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,shellR(k,sc),0,7);ctx.stroke();});
   if(NOBLE[sum(shells)]&&q!==0){ctx.save();ctx.strokeStyle='rgba(76,230,150,.8)';ctx.lineWidth=4;ctx.shadowColor='#4ce696';ctx.shadowBlur=16;ctx.beginPath();ctx.arc(x,y,shellR(shells.length-1,sc)+re+6,0,7);ctx.stroke();ctx.restore();}
   nucleusCluster(x,y,24.5*sc,z,n);
   shells.forEach((c,k)=>{for(let i=0;i<c;i++){const [px,py]=ePos(x,y,sc,k,i,c,tm);eMinus(px,py,re);}});}
@@ -252,21 +265,22 @@ function drawS1(dt){
   drawAtomDetail(S1X,S1Y,sc,S1.sh,e.z,NEUT[S1.sym],q,T,re);
   label(ionLabel(S1.sym,q),S1X,52,34,q>0?COL.cat:q<0?COL.ani:COL.txt);
   const tl=wrapLines(R.done?(q>0?'Đã nhường đủ '+q+' e: '+ionLabel(S1.sym,q)+' bền, giống khí hiếm '+NOBLE[tot]:'Đã nhận đủ '+(-q)+' e: '+ionLabel(S1.sym,q)+' bền, giống khí hiếm '+NOBLE[tot]):R.tend,600,15);
-  tl.slice(0,2).forEach((l,i)=>label(l,S1X,80+i*19,15,R.done?'#4ce696':COL.el,'center','500'));
+  tl.slice(0,2).forEach((l,i)=>label(l,S1X,80+i*19,15,R.done?'#12804a':COL.hl,'center','500'));
+  elCard(22,110,S1.sym);
   // chú giải như hình SGK
-  pill(690,120,240,200,'rgba(255,255,255,.06)','rgba(255,255,255,.16)');
+  pill(690,120,240,200,'rgba(255,255,255,.88)','rgba(22,80,130,.22)');
   [[0,e.z,'proton'],[1,tot,'electron'],[2,NEUT[S1.sym],'neutron']].forEach(([k,n,name])=>{const y=165+k*58;
     k===0?protonBall(722,y,17):k===1?eMinus(722,y,17):neutronBall(722,y,17);
-    label('=',775,y+11,30,COL.txt,'center','500');label(String(n),835,y+14,38,'#fff','center','700');label(name,870,y+6,13,COL.dim,'left','400');});
+    label('=',775,y+11,30,COL.txt,'center','500');label(String(n),835,y+14,38,COL.txt,'center','700');label(name,870,y+6,13,COL.dim,'left','400');});
   label('Điện tích = '+e.z+' − '+tot+' = '+(e.z-tot>0?'+':e.z-tot<0?'−':'')+Math.abs(e.z-tot),810,352,16,e.z-tot>0?COL.cat:e.z-tot<0?COL.ani:COL.txt,'center','600');
-  pill(690,372,240,86,'rgba(255,255,255,.05)','rgba(255,255,255,.16)');label('e^{−} tự do (bể electron)',810,392,12,COL.dim,'center','500');
+  pill(690,372,240,86,'rgba(255,255,255,.88)','rgba(22,80,130,.22)');label('e^{−} tự do (bể electron)',810,392,12,COL.dim,'center','500');
   for(let i=0;i<S1.tank;i++)eMinus(716+(i%6)*30,425-Math.floor(i/6)*0,10);
   // giải thích khi nút chuyển xám
   const items=[];if(!R.canStrip)items.push(['',R.rs]);if(!R.canGain)items.push(['',R.rg]);
   if(items.length){const wl=items.map(it=>wrapLines(it[0]+it[1],850,14));const lines=wl.reduce((a,b)=>a+b.length,0),bh=18+lines*19+(items.length-1)*6,by=H-10-bh;
     const fl=T-S1.flash<1.4&&Math.floor((T-S1.flash)*6)%2===0;
-    ctx.save();ctx.fillStyle='rgba(8,24,34,.92)';ctx.strokeStyle=fl?COL.force:'#7d8f99';ctx.lineWidth=fl?3:1.5;ctx.beginPath();ctx.roundRect(30,by,900,bh,10);ctx.fill();ctx.stroke();ctx.restore();
-    let yy=by+25;items.forEach((it,i)=>{wl[i].forEach((l,j)=>{if(j===0){const pre=it[0];const w=plainW(pre,14,'700')+2;label(pre,46,yy,14,'#b4c1c8','left','700');label(l.slice(pre.length),46+w,yy,14,COL.txt,'left','500');}else label(l,46,yy,14,COL.txt,'left','500');yy+=19;});yy+=6;});}
+    ctx.save();ctx.fillStyle='rgba(255,255,255,.95)';ctx.strokeStyle=fl?COL.force:'#7d8f99';ctx.lineWidth=fl?3:1.5;ctx.beginPath();ctx.roundRect(30,by,900,bh,10);ctx.fill();ctx.stroke();ctx.restore();
+    let yy=by+25;items.forEach((it,i)=>{wl[i].forEach((l,j)=>{if(j===0){const pre=it[0];const w=plainW(pre,14,'700')+2;label(pre,46,yy,14,'#47697f','left','700');label(l.slice(pre.length),46+w,yy,14,COL.txt,'left','500');}else label(l,46,yy,14,COL.txt,'left','500');yy+=19;});yy+=6;});}
   drawFly(10);
 }
 /* ================= CẢNH 2: PHẢN ỨNG TẠO HỢP CHẤT ION ================= */
@@ -301,12 +315,13 @@ function s2reset(){s2setup(S2.m,S2.x);}
 function drawS2(dt){
   const t=S2.t0===null?-1:T-S2.t0,I=S2.info;if(!I)return;
   label(I.test?'Hai nguyên tử chlorine':'Phản ứng giữa '+EL[S2.m].vn+' và '+EL[S2.x].vn,W/2,50,24,COL.txt);
+  elCard(22,68,S2.m);if(S2.m!==S2.x)elCard(782,68,S2.x);
   if(I.test){
     S2.atoms.forEach((o,i)=>{const sh=EL[o.el].sh,wob=t>0&&t<2.5?Math.sin(t*18)*3:0;drawAtom(o.x0+wob,o.y,o.sc,sh,EL[o.el].z,0,T,5);});
     if(t>0){const a=Math.min(1,t/.6);ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=COL.force;ctx.lineWidth=4;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(400,320);ctx.lineTo(560,320);ctx.stroke();ctx.setLineDash([]);
       ctx.beginPath();ctx.moveTo(460,290);ctx.lineTo(500,350);ctx.moveTo(500,290);ctx.lineTo(460,350);ctx.stroke();ctx.restore();
       label('Không electron nào chuyển đi',480,150,22,COL.force);label('Cả hai đều là phi kim, đều có xu hướng nhận electron',480,180,15,COL.dim,'center','400');
-      label('Không tạo liên kết ion (sẽ học ở Bài 12)',480,540,16,COL.el);}
+      label('Không tạo liên kết ion (sẽ học ở Bài 12)',480,540,16,COL.hl);}
     return;}
   const trs=S2.tr;let lastArr=0;trs.forEach(f=>lastArr=Math.max(lastArr,f.ti+f.dur));
   const apS=lastArr+.25,apD=1.4,pa=t<0?0:ease(clamp((t-apS)/apD,0,1)),done=t>=apS+apD;
@@ -325,9 +340,10 @@ function drawS2(dt){
   trs.forEach((f,n)=>{if(t<f.ti||t>=f.ti+f.dur)return;const p=(t-f.ti)/f.dur,A=S2.atoms[f.from],B=S2.atoms[f.to],s=Math.sign(B.x0-A.x0);
     const x0=A.x0+s*shellR(EL[A.el].sh.length-1,A.sc),x1=B.x0-s*shellR(EL[B.el].sh.length-1,B.sc),e=ease(p),y=A.y-70*Math.sin(Math.PI*p)*(n%2?-1:1);
     ctx.save();ctx.shadowColor=COL.el;ctx.shadowBlur=14;eDot(lerp(x0,x1,e),y,8);ctx.restore();});
-  if(t>=0&&t<apS){label('Electron chuyển từ nguyên tử kim loại sang nguyên tử phi kim',W/2,100,16,COL.el);}
-  if(t>=lastArr&&!done){label('Ion trái dấu hút nhau',W/2,100,16,COL.el);}
+  if(t>=0&&t<apS){label('Electron chuyển từ nguyên tử kim loại sang nguyên tử phi kim',W/2,100,16,COL.hl);}
+  if(t>=lastArr&&!done){label('Ion trái dấu hút nhau',W/2,100,16,COL.hl);}
   if(done){
+    sampleCard(22,452,S2.m==='Mg'&&S2.x==='O'?'powder':'crystal','#ffffff','rắn, màu trắng');
     // lực hút
     const ms=S2.atoms.filter(o=>o.role==='M'),xs=S2.atoms.filter(o=>o.role==='X');
     S2.atoms.forEach((o,i)=>{});
@@ -337,7 +353,7 @@ function drawS2(dt){
     label('lực hút tĩnh điện = liên kết ion',W/2,470,17,COL.force,'center','500');
     label(S2.info.formula,W/2,130,54,COL.txt,'center','700');
     label(S2.info.name+' · tỉ lệ ion '+S2.info.nM+' : '+S2.info.nX,W/2,160,16,COL.dim,'center','500');
-    label('Tổng điện tích: '+S2.info.nM+' × (+'+S2.info.a+') + '+S2.info.nX+' × (−'+S2.info.b+') = 0',W/2,520,17,COL.el);
+    label('Tổng điện tích: '+S2.info.nM+' × (+'+S2.info.a+') + '+S2.info.nX+' × (−'+S2.info.b+') = 0',W/2,520,17,COL.hl);
   }
 }
 
@@ -372,12 +388,12 @@ function renderCrystal(st,cx,cy,mul){
   items.sort((a,b)=>a.d-b.d);st.hits=[];
   items.forEach(it=>{
     if(it.t===1){const A=pr[it.p.n],B=pr[it.q.n];const touch=st.sel!==null&&(it.p.n===st.sel||it.q.n===st.sel);const al=Math.min(vis[it.p.n],vis[it.q.n])*(st.sel===null||touch?1:.14);
-      ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=touch?'#f4b92a':'#d6e6ee';ctx.lineWidth=Math.max(2,.075*S*((A.f+B.f)/2));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(A.sx,A.sy);ctx.lineTo(B.sx,B.sy);ctx.stroke();ctx.restore();return;}
+      ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=touch?'#f4b92a':'#8fa6b3';ctx.lineWidth=Math.max(2,.075*S*((A.f+B.f)/2));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(A.sx,A.sy);ctx.lineTo(B.sx,B.sy);ctx.stroke();ctx.restore();return;}
     const p=it.p,A=pr[p.n],r=RAD[p.type]*rf*S*A.f;
     const rel=st.sel===null||p.n===st.sel||selN.has(p.n);const al=vis[p.n]*(rel?1:.2);
     const na=p.type==='Na';
     ball(A.sx,A.sy,r,na?'#c2b8ff':'#8ff0bd',na?'#5b48c4':'#1d8d58',al);
-    if(st.sel!==null&&(p.n===st.sel||selN.has(p.n))){ctx.save();ctx.strokeStyle=p.n===st.sel?'#fff':'#f4b92a';ctx.lineWidth=3;ctx.shadowColor='#f4b92a';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(A.sx,A.sy,r+4,0,7);ctx.stroke();ctx.restore();}
+    if(st.sel!==null&&(p.n===st.sel||selN.has(p.n))){ctx.save();ctx.strokeStyle=p.n===st.sel?'#12324a':'#f4b92a';ctx.lineWidth=3;ctx.shadowColor='#f4b92a';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(A.sx,A.sy,r+4,0,7);ctx.stroke();ctx.restore();}
     if(al>.5)st.hits.push({n:p.n,x:A.sx,y:A.sy,r:Math.max(r,12),d:A.d});
   });
   if(st.sel!==null){const c=P.a[st.sel],ns=nbrs(P,c),C=pr[c.n];
@@ -390,15 +406,16 @@ function renderCrystal(st,cx,cy,mul){
 }
 let lastC3='';
 function drawS3(dt){
+  label('Màu của ion là quy ước của mô hình; tinh thể NaCl thật màu trắng, trong suốt',952,16,11,COL.dim,'right','400');
   if(C3.auto&&!C3.drag&&C3.sel===null)C3.yaw+=dt*.4;
-  renderCrystal(C3,540,300,1);
+  renderCrystal(C3,540,290,.9);
   label('Tinh thể NaCl: '+C3.N+'×'+C3.N+'×'+C3.N+' ion',480,48,22,COL.txt);
-  pill(24,470,230,112,'rgba(255,255,255,.06)','rgba(255,255,255,.16)');
+  pill(24,470,230,112,'rgba(255,255,255,.88)','rgba(22,80,130,.22)');
   ball(52,497,10,'#c2b8ff','#5b48c4');label('Na^{+}  r = 0,102 nm',70,502,14,COL.txt,'left','500');
   ball(52,527,16,'#8ff0bd','#1d8d58');label('Cl^{−}  r = 0,181 nm',78,532,14,COL.txt,'left','500');
   label('khoảng cách Na–Cl ≈ 0,282 nm',40,566,13,COL.dim,'left','400');
-  const c=C3.counts;if(c){label('Na^{+}: '+c.Na+'   Cl^{−}: '+c.Cl+(C3.mode==='open'?'   que nối: '+c.rods:''),480,578,16,COL.el);}
-  if(C3.txt)label(C3.txt,480,86,17,'#f4b92a','center','600');
+  const c=C3.counts;if(c){label('Na^{+}: '+c.Na+'   Cl^{−}: '+c.Cl+(C3.mode==='open'?'   que nối: '+c.rods:''),480,578,16,COL.hl);}
+  if(C3.txt)label(C3.txt,480,86,17,COL.hl,'center','600');
   const s=c?JSON.stringify([c,C3.txt,C3.mode]):'';if(s!==lastC3){lastC3=s;const e=$('c3info');if(e&&c)e.innerHTML='<div class="kv"><span>Ion Na<sup>+</sup></span><b>'+c.Na+'</b></div><div class="kv"><span>Ion Cl<sup>−</sup></span><b>'+c.Cl+'</b></div><div class="kv"><span>Tổng số quả cầu</span><b>'+c.tot+'</b></div><div class="kv"><span>Que nối</span><b>'+(C3.mode==='open'?c.rods:'(mô hình đặc)')+'</b></div><div class="kv wide"><span>Ion được chọn</span><b>'+(C3.txt?html(C3.txt):'Bấm vào một ion trong mô hình')+'</b></div>';}
 }
 function crystalReset(){C3.N=3;C3.mode='solid';C3.hide='none';C3.sel=null;C3.auto=true;C3.layersF=3;C3.build=null;C3.yaw=.7;C3.pitch=.5;syncC3UI();}
@@ -424,8 +441,8 @@ function drawMelt(dt){
   if(!liq&&S4.state==='liquid')S4.state='freezing';
   const sp=56,rC=.36*sp,rA=.64*sp,sp2=S4.mat==='MgO'?'2':'';
   label(S4.mat==='NaCl'?'Sodium chloride (NaCl)':'Magnesium oxide (MgO)',480,46,22,COL.txt);
-  label('T = '+Math.round(S4.Tc)+' °C',130,62,28,COL.el,'center','700');
-  label(liq?'LỎNG':'RẮN',130,96,20,liq?COL.force:'#7fd1ff','center','700');
+  label('T = '+Math.round(S4.Tc)+' °C',130,62,28,COL.hl,'center','700');
+  label(liq?'LỎNG':'RẮN',130,96,20,liq?COL.force:'#1273b8','center','700');
   const spd=50+S4.Tc*.05,amp=Math.min(11,1+10*Math.pow(S4.Tc/tm,1.5));
   S4.ions.forEach(i=>{
     if(S4.state==='solid'){i.x=i.sx+amp*Math.sin(T*(7+i.ph)+i.ph*3);i.y=i.sy+amp*Math.cos(T*(6+i.ph*.7)+i.ph);}
@@ -437,12 +454,13 @@ function drawMelt(dt){
   if(S4.state==='liquid'){for(let a=0;a<S4.ions.length;a++)for(let b=a+1;b<S4.ions.length;b++){const p=S4.ions[a],q=S4.ions[b],ra=p.t?rA:rC,rb=q.t?rA:rC,dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1,m=ra+rb;if(d<m){const k=(m-d)/2/d;p.x-=dx*k;p.y-=dy*k;q.x+=dx*k;q.y+=dy*k;}}}
   S4.ions.slice().sort((a,b)=>b.t-a.t).forEach(i=>{const r=i.t?rA:rC;ball(i.x,i.y,r,i.t?'#8ff0bd':'#c2b8ff',i.t?'#1d8d58':'#5b48c4');
     label(sp2+(i.t?'−':'+'),i.x,i.y+5,i.t?15:12,'#0c1f2c','center','700');});
+  sampleCard(778,110,liq?'liquid':'powder',liq?'rgba(255,214,170,.45)':'#ffffff',liq?'lỏng, nóng':S4.mat==='NaCl'?'rắn, trắng':'bột trắng');
   // thang nhiệt
-  const bx=110,bw=740,by=520;ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(bx,by,bw,8);
-  const fx=t=>bx+bw*t/3000;ctx.fillStyle='#7fd1ff';ctx.fillRect(bx,by,fx(Math.min(S4.Tc,tm))-bx,8);if(S4.Tc>tm){ctx.fillStyle=COL.force;ctx.fillRect(fx(tm),by,fx(S4.Tc)-fx(tm),8);}
+  const bx=110,bw=740,by=520;ctx.fillStyle='rgba(18,50,74,.12)';ctx.fillRect(bx,by,bw,8);
+  const fx=t=>bx+bw*t/3000;ctx.fillStyle='#1273b8';ctx.fillRect(bx,by,fx(Math.min(S4.Tc,tm))-bx,8);if(S4.Tc>tm){ctx.fillStyle=COL.force;ctx.fillRect(fx(tm),by,fx(S4.Tc)-fx(tm),8);}
   for(let t=0;t<=3000;t+=500){ctx.fillStyle=COL.dim;ctx.fillRect(fx(t),by+8,1,6);label(String(t),fx(t),by+30,12,COL.dim,'center','400');}
-  [['NaCl',801],['MgO',2852]].forEach(([n,t])=>{ctx.fillStyle=COL.el;ctx.beginPath();ctx.moveTo(fx(t),by-2);ctx.lineTo(fx(t)-7,by-14);ctx.lineTo(fx(t)+7,by-14);ctx.fill();label(n+' '+t+' °C',fx(t),by-22,13,COL.el,'center','600');});
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fx(S4.Tc),by+4,8,0,7);ctx.fill();
+  [['NaCl',801],['MgO',2852]].forEach(([n,t])=>{ctx.fillStyle=COL.el;ctx.beginPath();ctx.moveTo(fx(t),by-2);ctx.lineTo(fx(t)-7,by-14);ctx.lineTo(fx(t)+7,by-14);ctx.fill();label(n+' '+t+' °C',fx(t),by-22,13,COL.hl,'center','600');});
+  ctx.fillStyle=COL.txt;ctx.beginPath();ctx.arc(fx(S4.Tc),by+4,8,0,7);ctx.fill();
   label('Nhiệt độ nóng chảy (°C)',bx,by+52,12,COL.dim,'left','400');
 }
 function shearGo(){S4.sh={phase:1,t0:T,s:0,c:0};}
@@ -461,8 +479,8 @@ function drawShear(){
     for(let c=0;c<7;c++){const x=((x0+(c+sh.s)*sp+sh.c*16)+(x0+(c+1)*sp))/2,L=24;
       [[-1],[1]].forEach(([d])=>{const y1=yi+d*3,y2=yi+d*L;ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y2+d*7);ctx.lineTo(x-6,y2);ctx.lineTo(x+6,y2);ctx.fill();});}ctx.restore();
     label('Ion cùng dấu đối diện nhau → đẩy nhau',480,455,18,COL.force,'center','600');}
-  if(sh.c>0){ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();let px=x0-40;ctx.moveTo(px,yi);for(let k=0;k<20;k++){px+=(8*sp+80)/20;ctx.lineTo(px,yi+(k%2?-9:9));}ctx.stroke();ctx.restore();
-    label('Tinh thể vỡ: cứng nhưng giòn',480,500,22,COL.el,'center','700');}
+  if(sh.c>0){ctx.save();ctx.strokeStyle=COL.txt;ctx.lineWidth=2.5;ctx.beginPath();let px=x0-40;ctx.moveTo(px,yi);for(let k=0;k<20;k++){px+=(8*sp+80)/20;ctx.lineTo(px,yi+(k%2?-9:9));}ctx.stroke();ctx.restore();
+    label('Tinh thể vỡ: cứng nhưng giòn',480,500,22,COL.hl,'center','700');}
   if(sh.phase===1&&sh.s<.6)label('Một lớp ion bị trượt đi một khoảng cách ion',480,455,17,COL.dim,'center','500');
   if(sh.phase===0)label('Bấm “Tác dụng lực” để đẩy lớp ion phía trên',480,455,17,COL.dim,'center','500');
 }
@@ -477,17 +495,19 @@ function drawCond(dt){
   label(sm.n,480,46,22,COL.txt);
   // cốc
   const bx=250,by=290,bw=460,bh=240;
-  if(S4.sample!=='solid'){const g=ctx.createLinearGradient(0,by+20,0,by+bh);const c=S4.sample==='melt'?['rgba(255,140,60,.55)','rgba(210,80,30,.7)']:['rgba(80,170,255,.35)','rgba(40,110,200,.5)'];g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);ctx.fillStyle=g;ctx.fillRect(bx+4,by+30,bw-8,bh-34);}
-  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx,by+bh);ctx.lineTo(bx+bw,by+bh);ctx.lineTo(bx+bw,by);ctx.stroke();
+  if(S4.sample!=='solid'){const g=ctx.createLinearGradient(0,by+20,0,by+bh);const c=S4.sample==='melt'?['rgba(255,214,170,.35)','rgba(255,190,130,.45)']:['rgba(160,200,220,.14)','rgba(130,175,200,.24)'];g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);ctx.fillStyle=g;ctx.fillRect(bx+4,by+30,bw-8,bh-34);}
+  ctx.strokeStyle='rgba(18,50,74,.65)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx,by+bh);ctx.lineTo(bx+bw,by+bh);ctx.lineTo(bx+bw,by);ctx.stroke();
   // điện cực và mạch
   const lx=318,rx=642;ctx.fillStyle='#b9c6cf';ctx.fillRect(lx-6,250,12,270);ctx.fillRect(rx-6,250,12,270);
-  ctx.strokeStyle='#cfd8de';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(lx,250);ctx.lineTo(lx,120);ctx.lineTo(425,120);ctx.moveTo(535,120);ctx.lineTo(rx,120);ctx.lineTo(rx,160);ctx.moveTo(rx,205);ctx.lineTo(rx,250);ctx.stroke();
-  ctx.fillStyle='#fff';ctx.fillRect(rx-22,166,44,4);ctx.fillRect(rx-12,188,24,4);
+  ctx.strokeStyle='#5a7585';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(lx,250);ctx.lineTo(lx,120);ctx.lineTo(425,120);ctx.moveTo(535,120);ctx.lineTo(rx,120);ctx.lineTo(rx,160);ctx.moveTo(rx,205);ctx.lineTo(rx,250);ctx.stroke();
+  ctx.fillStyle='#33414a';ctx.fillRect(rx-22,166,44,4);ctx.fillRect(rx-12,188,24,4);
   label('−',lx,242,22,COL.ani,'center','700');label('+',rx,242,22,COL.force,'center','700');label('pin',rx+44,184,13,COL.dim,'left','400');
   const lit=sm.lit,fl=lit?.85+.15*Math.sin(T*20):0;
   if(lit){const g=ctx.createRadialGradient(480,120,5,480,120,90);g.addColorStop(0,'rgba(255,230,120,'+(.9*fl)+')');g.addColorStop(1,'rgba(255,230,120,0)');ctx.fillStyle=g;ctx.fillRect(380,30,200,180);}
   ball(480,120,28,lit?'#fff7c2':'#aab6be',lit?'#f2b425':'#5f717c');ctx.strokeStyle='#33414a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(470,128);ctx.lineTo(476,112);ctx.lineTo(484,128);ctx.lineTo(490,112);ctx.stroke();
   label(lit?'Đèn sáng':'Đèn không sáng',480,176,16,lit?COL.el:COL.dim,'center','700');
+  // mẫu thật
+  sampleCard(770,330,S4.sample==='solid'?'crystal':'liquid',S4.sample==='solid'?'#ffffff':'rgba(160,200,220,.18)',S4.sample==='solid'?'rắn, trắng':S4.sample==='melt'?'lỏng, không màu':'không màu');
   // hạt
   const rC=9,rA=15;
   if(S4.sample==='solid'){S4.parts.forEach(p=>{const x=p.sx+1.6*Math.sin(T*8+p.ph),y=p.sy+1.6*Math.cos(T*7+p.ph);ball(x,y,p.t?29:17,p.t?'#8ff0bd':'#c2b8ff',p.t?'#1d8d58':'#5b48c4');label(p.t?'−':'+',x,y+5,p.t?16:12,'#0c1f2c','center','700');});}
@@ -495,18 +515,18 @@ function drawCond(dt){
     if(Math.random()<dt*2){p.vx=(Math.random()-.5)*50;p.vy=(Math.random()-.5)*50;}
     const drift=lit?(p.t===0?-38:p.t===1?38:0):0;p.x+=(p.vx+drift)*dt;p.y+=p.vy*dt;
     if(p.x<335)p.x=620;if(p.x>625)p.x=340;p.y=clamp(p.y,335,505);
-    if(p.t===2){ctx.save();ctx.strokeStyle='#cfd8de';ctx.fillStyle='rgba(200,210,216,.35)';ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3+T*.4;ctx.lineTo(p.x+13*Math.cos(a),p.y+13*Math.sin(a));}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
+    if(p.t===2){ctx.save();ctx.strokeStyle='#7d8f9a';ctx.fillStyle='rgba(125,143,154,.2)';ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3+T*.4;ctx.lineTo(p.x+13*Math.cos(a),p.y+13*Math.sin(a));}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
     else{ball(p.x,p.y,p.t?rA:rC,p.t?'#8ff0bd':'#c2b8ff',p.t?'#1d8d58':'#5b48c4');label(p.t?'−':'+',p.x,p.y+4,p.t?12:10,'#0c1f2c','center','700');}});
   if(lit){
     const arr=(x0,x1,y,col)=>{ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=5;ctx.lineCap='round';const d=Math.sign(x1-x0);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1-d*10,y);ctx.stroke();ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x1-d*18,y-10);ctx.lineTo(x1-d*18,y+10);ctx.closePath();ctx.fill();ctx.restore();};
     arr(470,352,318,'#8f7bff');arr(490,608,318,'#ff9a3c');
-    label('Na^{+} → cực − (catot)',410,306,13,'#b9acff','center','700');label('Cl^{−} → cực + (anot)',550,306,13,'#ffb870','center','700');
+    label('Na^{+} → cực − (catot)',410,306,13,'#4a36b0','center','700');label('Cl^{−} → cực + (anot)',550,306,13,'#a04e00','center','700');
     S4.parts.forEach(p=>{if(p.t>1)return;const d=p.t===0?-1:1,col=p.t===0?'#8f7bff':'#ff9a3c',x0=p.x+d*(p.t?19:14),x1=x0+d*16;ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x0,p.y);ctx.lineTo(x1-d*3,p.y);ctx.stroke();ctx.beginPath();ctx.moveTo(x1,p.y);ctx.lineTo(x1-d*8,p.y-5);ctx.lineTo(x1-d*8,p.y+5);ctx.closePath();ctx.fill();ctx.restore();});
-    label('Na^{+} là ion dương nên chạy về điện cực âm (catot); Cl^{−} là ion âm nên chạy về điện cực dương (anot).',480,548,14,COL.el,'center','500');
-    label('Ion mang điện chuyển động có hướng tạo thành dòng điện trong mạch, nên bóng đèn sáng.',480,568,14,COL.el,'center','500');}
+    label('Na^{+} là ion dương nên chạy về điện cực âm (catot); Cl^{−} là ion âm nên chạy về điện cực dương (anot).',480,548,14,COL.hl,'center','500');
+    label('Ion mang điện chuyển động có hướng tạo thành dòng điện trong mạch, nên bóng đèn sáng.',480,568,14,COL.hl,'center','500');}
   label(sm.why,480,588,14,COL.dim,'center','400');
 }
-function drawS4(dt){if(S4.tab==='melt')drawMelt(dt);else if(S4.tab==='shear')drawShear(dt);else drawCond(dt);}
+function drawS4(dt){label('Màu của ion và electron là quy ước của mô hình',952,16,11,COL.dim,'right','400');if(S4.tab==='melt')drawMelt(dt);else if(S4.tab==='shear')drawShear(dt);else drawCond(dt);}
 function s4tab(t){S4.tab=t;if(t==='melt'&&!S4.ions.length)melt_init();if(t==='cond'&&!S4.parts.length)condSet(S4.sample);if(t==='cond')condSet(S4.sample);renderCtrl();}
 function syncS4UI(){const sl=$('s4T');if(sl)sl.value=S4.Tc;const o=$('s4Tv');if(o)o.textContent=Math.round(S4.Tc);const m=$('s4mat');if(m)m.value=S4.mat;}
 
@@ -539,7 +559,7 @@ const SCN=['Mở đầu','Cảnh 1 · Ion','Cảnh 2 · Liên kết ion','Cảnh
 const P2=[['Na','Cl'],['Ca','Cl'],['Mg','O'],['Na','O'],['Li','O'],['Mg','Cl'],['Cl','Cl']];
 function renderCtrl(){
   const c=$('ctrl');let h='';
-  if(scene===0)h='<div class="row"><span>Xem phần mở đầu cùng giáo viên, hoặc vào thẳng cảnh thực hành.</span><button class="btn pri" data-go="1">Vào Cảnh 1 ▶</button></div><div class="row" style="margin-top:8px"><button class="btn" data-intro="1">Hai chất ban đầu</button><button class="btn" data-intro="2">Muối ăn NaCl</button><button class="btn" data-intro="3">Quy tắc octet</button></div>';
+  if(scene===0)h='<div class="row"><span>Bấm nút “Giáo viên” ở mép phải để nghe giảng, hoặc vào thẳng cảnh thực hành.</span><button class="btn pri" data-go="1">Vào Cảnh 1 ▶</button></div><div class="row" style="margin-top:8px"><button class="btn" data-intro="1">Hai chất ban đầu</button><button class="btn" data-intro="2">Muối ăn NaCl</button><button class="btn" data-intro="3">Quy tắc octet</button></div>';
   if(scene===1)h='<div class="lbl">Chọn nguyên tử</div><div class="row">'+Object.keys(EL).map(k=>'<button class="chip" data-el="'+k+'" aria-pressed="'+(S1.sym===k)+'">'+k+'</button>').join('')+'</div><div class="row" style="margin:10px 0"><button class="btn pri" id="bStrip" data-act="strip">− Nhường 1 e</button><button class="btn pri" id="bGain" data-act="gain">+ Nhận 1 e</button><button class="btn" data-act="s1reset">Làm lại</button></div><div class="kvgrid" id="s1info"></div><div id="s1msg" style="margin-top:8px;font-size:14px;min-height:20px"></div>';
   if(scene===2)h='<div class="lbl">Chọn cặp nguyên tố</div><div class="row">'+P2.map(p=>'<button class="chip" data-pair="'+p[0]+','+p[1]+'" aria-pressed="'+(S2.m===p[0]&&S2.x===p[1])+'">'+p[0]+'–'+p[1]+(p[0]===p[1]?' (thử)':'')+'</button>').join('')+'</div><div class="row" style="margin:10px 0"><button class="btn pri" data-act="react">Bắt đầu phản ứng</button><button class="btn" data-act="s2reset">Làm lại</button></div><div class="kvgrid" id="s2info"></div>';
   if(scene===3)h='<div class="row"><fieldset><legend>Mô hình</legend><label><input type="radio" name="c3mode" value="solid"> Đặc</label> <label><input type="radio" name="c3mode" value="open"> Rỗng (có que nối)</label></fieldset><fieldset><legend>Ẩn ion</legend><label><input type="radio" name="c3hide" value="none"> Không</label> <label><input type="radio" name="c3hide" value="Na"> Na<sup>+</sup></label> <label><input type="radio" name="c3hide" value="Cl"> Cl<sup>−</sup></label></fieldset><fieldset><legend>Kích thước</legend><select id="c3n"><option value="3">3×3×3 (27 ion, như SGK)</option><option value="5">5×5×5 (125 ion)</option></select></fieldset></div><div class="row" style="margin:10px 0"><label><input type="checkbox" id="c3auto"> Tự xoay</label><button class="btn" data-act="c3build">Lắp từng lớp</button><button class="btn" data-act="c3sel">Chọn ion ở giữa</button><button class="btn" data-act="c3clear">Bỏ chọn</button><button class="btn" data-act="c3reset">Đặt lại</button></div><div class="kvgrid" id="c3info"></div><p style="font-size:13px;color:var(--mute);margin:8px 0 0">Kéo chuột để xoay. Bấm vào một ion để xem các ion trái dấu gần nhất.</p>';
@@ -612,11 +632,11 @@ function toSpeech(t){let s=t;SAY.forEach(([a,b])=>{s=s.replace(new RegExp('\\b'+
 function splitSay(t){return t.trim().split(/(?<=[.?!])\s+/).filter(Boolean);}
 const ATIMES={"1": {"dur": 14.6, "t": [[0.25, 0.88], [1.43, 4.24], [4.79, 7.1], [7.65, 11.26], [11.81, 13.85]]}, "2": {"dur": 21.57, "t": [[0.25, 3.17], [3.72, 9.89], [10.44, 13.02], [13.72, 20.67]]}, "3": {"dur": 14.83, "t": [[0.25, 8.1], [8.65, 9.95], [10.5, 14.08]]}, "4": {"dur": 15.36, "t": [[0.25, 1.57], [2.12, 7.59], [8.14, 10.71], [11.26, 14.61]]}, "5": {"dur": 10.39, "t": [[0.25, 7.32], [7.87, 9.64]]}, "6": {"dur": 19.9, "t": [[0.25, 5.34], [5.89, 7.39], [7.94, 11.4], [11.95, 14.72], [15.27, 19.16]]}, "7": {"dur": 14.92, "t": [[0.25, 3.2], [3.75, 9.69], [10.24, 14.17]]}, "8": {"dur": 16.27, "t": [[0.25, 1.21], [1.76, 7.03], [7.58, 12.65], [13.2, 15.52]]}, "9": {"dur": 13.58, "t": [[0.25, 7.42], [7.97, 12.83]]}, "10": {"dur": 13.2, "t": [[0.25, 5.34], [5.89, 12.45]]}, "11": {"dur": 7.49, "t": [[0.25, 2.78], [3.48, 6.74]]}, "12": {"dur": 18.52, "t": [[0.25, 4.2], [4.75, 8.11], [8.66, 13.49], [14.04, 17.77]]}, "13": {"dur": 13.66, "t": [[0.25, 5.74], [6.29, 12.91]]}, "14": {"dur": 21.19, "t": [[0.25, 6.19], [6.74, 14.22], [14.77, 20.44]]}, "15": {"dur": 12.07, "t": [[0.25, 1.9], [2.45, 7.52], [8.07, 11.32]]}, "16": {"dur": 13.65, "t": [[0.25, 5.37], [5.92, 9.38], [9.93, 12.9]]}, "17": {"dur": 11.19, "t": [[0.25, 3.36], [3.91, 5.65], [6.2, 7.8], [8.35, 10.44]]}, "18": {"dur": 13.41, "t": [[0.25, 0.96], [1.51, 2.85], [3.4, 8.78], [9.33, 12.66]]}, "19": {"dur": 14.49, "t": [[0.25, 2.48], [3.03, 9.24], [9.79, 13.74]]}, "20": {"dur": 12.69, "t": [[0.25, 5.01], [5.56, 8.75], [9.3, 11.94]]}, "21": {"dur": 20.5, "t": [[0.25, 3.9], [4.45, 8.58], [9.13, 16.53], [17.08, 19.75]]}, "22": {"dur": 24.2, "t": [[0.25, 1.16], [1.71, 8.41], [8.96, 15.02], [15.57, 23.45]]}, "23": {"dur": 11.2, "t": [[0.25, 1.67], [2.22, 8.22], [8.77, 10.45]]}, "24": {"dur": 20.23, "t": [[0.25, 1.91], [2.46, 5.86], [6.41, 9.7], [10.25, 15.82], [16.37, 19.48]]}, "25": {"dur": 12.86, "t": [[0.25, 6.93], [7.48, 12.11]]}, "26": {"dur": 14.87, "t": [[0.25, 1.53], [2.08, 8.34], [8.89, 14.12]]}, "27": {"dur": 10.11, "t": [[0.25, 0.82], [1.37, 9.36]]}, "28": {"dur": 27.12, "t": [[0.25, 1.1], [1.65, 6.01], [6.56, 10.75], [11.3, 14.08], [14.78, 21.76], [22.31, 26.37]]}, "29": {"dur": 19.11, "t": [[0.25, 2.58], [3.13, 10.71], [11.26, 15.25], [15.8, 18.36]]}, "30": {"dur": 12.05, "t": [[0.25, 3.64], [4.19, 9.97], [10.52, 11.3]]}};
 const AU=new Audio();AU.preload='auto';let audioOK=true,auTick=null;
-const AUNOTE='Giọng đọc: cô giáo (nữ, giọng miền Bắc) đã được thu sẵn trong trang, có ngắt nghỉ theo dấu câu. Nếu không nghe thấy, hãy bấm “Thử giọng” và kiểm tra âm lượng.';
+const AUNOTE='';
 function auStop(){clearInterval(auTick);auTick=null;AU.onended=null;AU.onerror=null;try{AU.pause();}catch(e){}}
 function auFile(id){return 'audio/s'+String(id).padStart(2,'0')+'.mp3';}
 let ttsBroken=false,ttsFail=0,selVoice=null,pool=[];
-const NOVI='Máy chưa có giọng tiếng Việt. Bấm “Thử giọng”; nếu vẫn không nghe, hãy cài giọng tiếng Việt (Windows: Cài đặt > Thời gian và ngôn ngữ > Giọng nói; macOS: Cài đặt > Trợ năng > Nội dung được đọc > Quản lý giọng > Vietnamese). Mở bằng Chrome hoặc Edge trên máy tính cho chắc. Lời giảng vẫn hiện phụ đề.';
+const NOVI='Máy chưa có giọng tiếng Việt. Hãy cài giọng tiếng Việt (Windows: Cài đặt > Thời gian và ngôn ngữ > Giọng nói; macOS: Cài đặt > Trợ năng > Nội dung được đọc > Quản lý giọng > Vietnamese). Mở bằng Chrome hoặc Edge trên máy tính cho chắc. Lời giảng vẫn hiện phụ đề.';
 function loadVoices(){
   const note=$('vnote'),sel=$('voicesel');
   if(audioOK){sel.style.display='none';note.textContent=AUNOTE;return;}
@@ -624,19 +644,14 @@ function loadVoices(){
   const all=synth.getVoices(),vi=all.filter(v=>/^vi/i.test(v.lang));pool=vi.length?vi:all;
   sel.innerHTML=pool.map((v,i)=>'<option value="'+i+'">'+v.name+(vi.length?'':' ('+v.lang+')')+'</option>').join('');
   selVoice=vi[0]||null;sel.style.display=pool.length>1?'':'none';sel.onchange=()=>{selVoice=pool[+sel.value];};
-  note.textContent=vi.length?'Giọng đọc tiếng Việt: '+vi[0].name+'. Nếu không nghe thấy, bấm “Thử giọng” và kiểm tra âm lượng, tab không bị tắt tiếng.':NOVI;
+  note.textContent=vi.length?'Giọng đọc tiếng Việt: '+vi[0].name+'. Nếu không nghe thấy, hãy kiểm tra âm lượng và tab không bị tắt tiếng.':NOVI;
 }
 function setCaption(sents,k){$('cap').innerHTML=sents.map((s,i)=>'<span class="'+(i===k?'cur':'')+'">'+s+'</span>').join(' ');}
 function cancelSpeech(){auStop();clearTimeout(sentTimer);sentTimer=null;if(synth)try{synth.cancel();}catch(e){}$('av').classList.remove('on');}
-function stopCountdown(){clearTimeout(cdTimer);clearInterval(cdTick);$('note').textContent=curNote();}
-function curNote(){return cur>=0&&STEPS[cur].note?'Ghi chú GV: '+STEPS[cur].note:'';}
+function stopCountdown(){clearTimeout(cdTimer);clearInterval(cdTick);$('vnote').textContent='';}
 function renderStepUI(i){
   const s=STEPS[i];$('stepno').textContent='Bước '+s.id+'/'+STEPS.length+' · '+s.hd+' · '+s.phut+' phút';$('steptitle').textContent=s.title;
-  $('prog').style.width=((i+1)/STEPS.length*100)+'%';$('hs').innerHTML=html(s.hs||'–');
-  $('q').innerHTML=s.q?html(s.q):'Không có câu hỏi ở bước này.';const ab=$('ansbtn'),an=$('ans');an.style.display='none';an.innerHTML=html(s.a||'');ab.style.display=s.q&&s.a?'':'none';ab.textContent='Xem đáp án';
-  $('sim').innerHTML=html(s.sim);$('note').textContent=curNote();
-  document.querySelectorAll('#list button').forEach((b,k)=>b.classList.toggle('on',k===i));
-  const on=document.querySelector('#list button.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'});
+  $('prog').style.width=((i+1)/STEPS.length*100)+'%';
   $('start').style.display='none';$('play').textContent=playing?'⏸ Tạm dừng':'▶ Phát';
 }
 function execCmds(cmds,my){let i=0;const nxt=()=>{if(my!==tok)return;while(i<cmds.length){const c=cmds[i++];if(c.startsWith('wait:')){after(+c.slice(5),nxt);return;}try{runCmd(c);}catch(e){console.error(c,e);}}};nxt();}
@@ -654,18 +669,6 @@ function speakSent(txt,my,onend){
   if(!(voiceOn&&synth&&!ttsBroken))return false;
   trySpeak(txt,null,ok=>{if(my!==tok)return;if(!ok){ttsFail++;if(ttsFail>=2){ttsBroken=true;$('vnote').textContent='Khung này không phát được giọng đọc (trình duyệt chặn hoặc chưa có giọng tiếng Việt). Đang dùng phụ đề. '+NOVI;}}onend();});
   return true;}
-$('vtest').onclick=()=>{
-  tok++;cancelSpeech();const note=$('vnote');
-  if(audioOK){
-    note.textContent='Đang phát thử giọng cô giáo…';AU.src=auFile(1);AU.playbackRate=rate;
-    AU.onerror=()=>{audioOK=false;note.textContent='Không tải được file giọng cô giáo. Chuyển sang giọng đọc của trình duyệt. Bấm “Thử giọng” lần nữa.';loadVoices();};
-    const p=AU.play();
-    if(p&&p.then)p.then(()=>{$('av').classList.add('on');note.textContent='Đang phát giọng cô giáo. Nếu không nghe thấy, hãy kiểm tra âm lượng, loa và tab có bị tắt tiếng không.';setTimeout(()=>{if(!playing){auStop();$('av').classList.remove('on');note.textContent=AUNOTE;}},5200);}).catch(()=>{note.textContent='Trình duyệt chặn phát âm thanh. Hãy bấm lại “Thử giọng” hoặc cho phép âm thanh cho trang này.';});
-    return;}
-  if(!synth){note.textContent='Trình duyệt này không hỗ trợ giọng đọc.';return;}
-  ttsBroken=false;ttsFail=0;try{synth.cancel();}catch(e){}note.textContent='Đang thử giọng…';
-  trySpeak('Xin chào các em, đây là giọng giáo viên của ION LAB.',()=>{note.textContent='Đã phát giọng đọc. Nếu bạn không nghe thấy, hãy kiểm tra âm lượng, loa và tab có bị tắt tiếng không.';},ok=>{$('av').classList.remove('on');if(!ok){ttsBroken=true;note.textContent='Không phát được giọng đọc ở khung này. '+NOVI;}});
-};
 function gotoStep(i){
   i=clamp(i,0,STEPS.length-1);tok++;const my=tok;cur=i;clearTimers();cancelSpeech();stopCountdown();
   $('sum').style.display='none';renderStepUI(i);
@@ -673,7 +676,7 @@ function gotoStep(i){
   const fire=()=>{if(fired)return;fired=true;execCmds(s.do,my);};
   const finish=()=>{fire();$('av').classList.remove('on');
     if(playing){if(i>=STEPS.length-1){playing=false;$('play').textContent='▶ Phát lại';return;}
-      let n=Math.max(1,s.wait);const upd=()=>{$('note').textContent='Tự chuyển sang bước '+(i+2)+' sau '+n+' giây…';};upd();
+      let n=Math.max(1,s.wait);const upd=()=>{$('vnote').textContent='Tự chuyển sang bước '+(i+2)+' sau '+n+' giây…';};upd();
       cdTick=setInterval(()=>{n--;if(n>0)upd();},1000);cdTimer=setTimeout(()=>{clearInterval(cdTick);if(playing&&my===tok)gotoStep(i+1);},n*1000);}};
   const T=ATIMES[s.id];
   if(voiceOn&&audioOK&&T&&T.t.length===sents.length){
@@ -713,7 +716,6 @@ $('next').onclick=()=>gotoStep(cur<0?0:cur+1);
 $('prev').onclick=()=>gotoStep(cur<=0?0:cur-1);
 $('voice').onchange=e=>{voiceOn=e.target.checked;if(!voiceOn)cancelSpeech();};
 $('rate').oninput=e=>{rate=+e.target.value;AU.playbackRate=rate;};
-$('ansbtn').onclick=()=>{const a=$('ans');const show=a.style.display==='none';a.style.display=show?'block':'none';$('ansbtn').textContent=show?'Ẩn đáp án':'Xem đáp án';};
 document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click();});
 
 /* ================= KHỞI TẠO ================= */
@@ -726,12 +728,13 @@ document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target
   '.qz{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}@media(max-width:600px){.opts{grid-template-columns:1fr}}'+
   '.opt{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:7px 10px;text-align:left;cursor:pointer}.opt[data-st="ok"]{background:#1d8d58;color:#fff;border-color:#1d8d58}.opt[data-st="bad"]{background:var(--bad);color:#fff;border-color:var(--bad)}.exp{margin-top:8px;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:14px}'+
   '.bar{position:relative;height:18px;background:var(--soft);border:1px solid var(--line);border-radius:9px;margin-top:10px}.bar .ok{position:absolute;top:0;bottom:0;background:rgba(39,160,106,.35);border-radius:9px}.bar .mk{position:absolute;top:-5px;width:4px;height:26px;background:var(--amber);border-radius:2px;margin-left:-2px}.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}'+
-  '.lim li{margin-bottom:8px}:root{--ani2:#1d8d58}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ani2:#4fd69a}}:root[data-theme="dark"]{--ani2:#4fd69a}';
+  '.lim li{margin-bottom:8px}';
   document.head.appendChild(st);
   $('tabs').innerHTML=SCN.map((n,i)=>'<button data-tab="'+i+'">'+n+'</button>').join('');
   $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)jumpScene(+b.dataset.tab);};
-  let g='',last='';STEPS.forEach((s,i)=>{if(s.hd!==last){g+='<div class="g">'+s.hd+'</div>';last=s.hd;}g+='<button data-st="'+i+'">'+s.id+'. '+s.title+'</button>';});
-  $('list').innerHTML=g;$('list').onclick=e=>{const b=e.target.closest('button');if(b){setPlaying(false);gotoStep(+b.dataset.st);}};
+  const drawer=o=>{document.body.classList.toggle('drawer-open',o);$('handle').setAttribute('aria-expanded',o);$('handle').textContent=o?'▶ Đóng':'◀ Giáo viên';};
+  $('handle').onclick=()=>drawer(!document.body.classList.contains('drawer-open'));
+  addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false);});
   resize();addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe(cv);
   s1pick('Na');s2setup('Na','Cl');melt_init();condSet('solid');crystalReset();
   gotoScene(0);
