@@ -239,6 +239,10 @@ function s1rules(){
   R.tend=metal?sym+' là kim loại, lớp ngoài cùng có '+outer+' e → có xu hướng NHƯỜNG '+need+' e để đạt cấu hình '+tgt+' ('+lay+' lớp ngoài cùng)':sym+' là phi kim, lớp ngoài cùng có '+outer+' e → có xu hướng NHẬN '+need+' e để đạt cấu hình '+tgt+' (8 e lớp ngoài cùng)';
   if(!R.canStrip)R.rs=metal?ion+' đã đạt cấu hình bền của '+tgt+'. Muốn nhường thêm phải lấy electron ở lớp trong, bị hạt nhân giữ rất chặt, cần năng lượng rất lớn nên dừng lại ở '+ion+'.':(done?ion+' đã đạt cấu hình bền của '+tgt+', không nhường electron nữa.':sym+' là phi kim: nhường electron sẽ làm mất cấu hình gần bền (đã có '+outer+' e lớp ngoài), '+sym+' không tạo cation.');
   if(!R.canGain)R.rg=metal?sym+' là kim loại: lớp ngoài cùng chỉ có '+outer+' e nên dễ nhường hơn nhận. Nhận thêm e phải xếp vào lớp mới, xa hạt nhân và không bền, nên '+sym+' không tạo anion.':ion+' đã đạt cấu hình bền của '+tgt+' (8 e lớp ngoài cùng). Nhận thêm e phải sang lớp mới, rất không bền nên dừng lại ở '+ion+'.';
+  if(sym==='S')R.rs+=' Trong SO_{2}, SO_{3}, S có số oxi hóa +4, +6 do góp chung electron (Bài 12), không tạo ion S^{4+}, S^{6+}.';
+  const n=Math.abs(S1.q),left=need-n;R.mid=n>0&&!done;
+  if(R.mid){const full=ionLabel(sym,metal?need:-need),now=ionLabel(sym,S1.q),nOut=metal?outer-n:outer+n;
+    R.why=(metal?sym+' mới nhường '+n+' trong số '+need+' e cần nhường: lớp ngoài cùng còn '+nOut+' e':sym+' mới nhận '+n+' trong số '+need+' e cần nhận: lớp ngoài cùng mới có '+nOut+' e')+', chưa đạt cấu hình khí hiếm '+tgt+' nên không bền. Trong các hợp chất thông thường không gặp '+now+'. Hãy '+(metal?'nhường':'nhận')+' thêm '+left+' e để thành '+full+'.';}
   return R;}
 function s1strip(){const R=s1rules();if(!R.canStrip){S1.flash=T;s1ui();return false;}
   const k=S1.sh.length-1,c=S1.sh[k];const [x,y]=ePos(S1X,S1Y,s1sc(),k,c-1,c,T);
@@ -249,13 +253,13 @@ function s1gain(){const R=s1rules();if(!R.canGain){S1.flash=T;s1ui();return fals
   S1.q--;FLY.push({x0:TKX,y0:TKY,x1:x,y1:y,t:0,dt:0,dur:1,arc:-50,o:true,end:()=>{S1.sh[k]++;s1ui();}});s1ui();return true;}
 function s1ui(){
   const e=EL[S1.sym],tot=s1total(),q=S1.q,R=s1rules();
-  const nm=q>0?'cation '+e.vn:q<0?'anion '+(e.an||''):'nguyên tử '+e.vn;
+  const nm=R.mid?'chưa bền':q>0?'cation '+e.vn:q<0?'anion '+(e.an||''):'nguyên tử '+e.vn;
   const el=$('s1info');
-  if(el)el.innerHTML='<div class="kv"><span>Hạt</span><b>'+html(ionLabel(S1.sym,q))+' ('+nm+')</b></div><div class="kv"><span>Proton / neutron</span><b>'+e.z+' / '+NEUT[S1.sym]+'</b></div><div class="kv"><span>Số electron</span><b>'+tot+'</b></div><div class="kv"><span>Điện tích</span><b>'+(q>0?'+':q<0?'−':'')+Math.abs(q)+'</b></div>'+
+  if(el)el.innerHTML='<div class="kv"><span>Hạt</span><b>'+(R.mid?'Trung gian':html(ionLabel(S1.sym,q)))+' ('+nm+')</b></div><div class="kv"><span>Proton / neutron</span><b>'+e.z+' / '+NEUT[S1.sym]+'</b></div><div class="kv"><span>Số electron</span><b>'+tot+'</b></div><div class="kv"><span>Điện tích</span><b>'+(q>0?'+':q<0?'−':'')+Math.abs(q)+'</b></div>'+
    '<div class="kv wide"><span>Cấu hình e</span><b>'+html(config(tot))+'</b></div><div class="kv wide"><span>So với khí hiếm</span><b>'+(q!==0&&NOBLE[tot]?'giống '+NOBLE[tot]+' (bền)':q===0?'chưa bền (nguyên tử trung hòa)':'chưa đạt')+'</b></div>';
   const b1=$('bStrip'),b2=$('bGain');
   [[b1,R.canStrip,R.rs],[b2,R.canGain,R.rg]].forEach(([b,ok,why])=>{if(!b)return;b.classList.toggle('off',!ok);b.setAttribute('aria-disabled',!ok);b.title=ok?'':why.replace(/\^\{([^}]*)\}/g,'$1');});
-  const m=$('s1msg');if(m)m.innerHTML=(R.rs?'<div>'+html(R.rs)+'</div>':'')+(R.rg?'<div style="margin-top:4px">'+html(R.rg)+'</div>':'');
+  const m=$('s1msg');if(m)m.innerHTML=R.mid?'<div>'+html(R.why)+'</div>':(R.rs?'<div>'+html(R.rs)+'</div>':'')+(R.rg?'<div style="margin-top:4px">'+html(R.rg)+'</div>':'');
 }
 function plainW(s,size,wt){ctx.font=(wt||'500')+' '+size+'px '+FF;return ctx.measureText(s.replace(/\^\{|_\{|\}/g,'')).width;}
 function wrapLines(t,maxW,size){const w=t.split(' '),out=[];let cur='';w.forEach(x=>{const tr=cur?cur+' '+x:x;if(plainW(tr,size)>maxW&&cur){out.push(cur);cur=x;}else cur=tr;});if(cur)out.push(cur);return out;}
@@ -263,7 +267,8 @@ function drawS1(dt){
   const e=EL[S1.sym],sc=s1sc(),R=s1rules(),tot=s1total(),re=clamp(sc*5.4,8,12),q=S1.q;
   FLY.forEach(f=>f.dt=dt);
   drawAtomDetail(S1X,S1Y,sc,S1.sh,e.z,NEUT[S1.sym],q,T,re);
-  if(q!==0)label(ionLabel(S1.sym,q),S1X,52,34,q>0?COL.cat:q<0?COL.ani:COL.txt);
+  if(R.mid)label('Trạng thái trung gian, chưa bền',S1X,52,24,COL.force);
+  else if(q!==0)label(ionLabel(S1.sym,q),S1X,52,34,q>0?COL.cat:COL.ani);
   elCard(22,110,S1.sym);
   // chú giải như hình SGK
   pill(690,120,240,200,'rgba(255,255,255,.88)','rgba(22,80,130,.22)');
@@ -273,7 +278,7 @@ function drawS1(dt){
   pill(690,372,240,86,'rgba(255,255,255,.88)','rgba(22,80,130,.22)');label('e^{−} tự do',810,392,12,COL.dim,'center','500');
   for(let i=0;i<S1.tank;i++)eMinus(716+(i%6)*30,425-Math.floor(i/6)*0,10);
   // giải thích khi nút chuyển xám
-  const items=[];if(!R.canStrip)items.push(['',R.rs]);if(!R.canGain)items.push(['',R.rg]);
+  const items=[];if(R.mid)items.push(['',R.why]);else{if(!R.canStrip)items.push(['',R.rs]);if(!R.canGain)items.push(['',R.rg]);}
   if(items.length){const wl=items.map(it=>wrapLines(it[0]+it[1],850,14));const lines=wl.reduce((a,b)=>a+b.length,0),bh=18+lines*19+(items.length-1)*6,by=H-10-bh;
     const fl=T-S1.flash<1.4&&Math.floor((T-S1.flash)*6)%2===0;
     ctx.save();ctx.fillStyle='rgba(255,255,255,.95)';ctx.strokeStyle=fl?COL.force:'#7d8f99';ctx.lineWidth=fl?3:1.5;ctx.beginPath();ctx.roundRect(30,by,900,bh,10);ctx.fill();ctx.stroke();ctx.restore();
@@ -331,7 +336,7 @@ function drawS2(dt){
     const full=trs.filter(f=>(o.role==='M'?f.from:f.to)===i).length;
     const ionic=t>=0&&Math.abs(q)===full&&full>0&&(o.role==='M'?true:true)&&t>=apS-.1;
     drawAtom(x,o.y,o.sc,sh,e.z,q,T,5);
-    if(q!==0&&t>=0){label(ionLabel(o.el,q),x,o.y-shellR(sh.length-1,o.sc)-20,24,q>0?COL.cat:COL.ani);}
+    if(q!==0&&t>=0&&Math.abs(q)===full){label(ionLabel(o.el,q),x,o.y-shellR(sh.length-1,o.sc)-20,24,q>0?COL.cat:COL.ani);}
   });
   // electron đang bay
   trs.forEach((f,n)=>{if(t<f.ti||t>=f.ti+f.dur)return;const p=(t-f.ti)/f.dur,A=S2.atoms[f.from],B=S2.atoms[f.to],s=Math.sign(B.x0-A.x0);
