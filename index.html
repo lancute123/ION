@@ -129,7 +129,7 @@ function drawChem(s,x,y,size,color,align,weight){
 function drawBg(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#fbfdff');g.addColorStop(1,'#e2f1fd');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   ctx.strokeStyle='rgba(22,104,199,.07)';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<=W;x+=40){ctx.moveTo(x,0);ctx.lineTo(x,H);}for(let y=0;y<=H;y+=40){ctx.moveTo(0,y);ctx.lineTo(W,y);}ctx.stroke();}
 function ball(x,y,r,c1,c2,alpha){ctx.save();if(alpha!==undefined)ctx.globalAlpha=alpha;const g=ctx.createRadialGradient(x-r*.35,y-r*.38,r*.1,x,y,r);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.restore();}
-function eDot(x,y,r){ball(x,y,r,'#fff3c4',COL.el);}
+function eDot(x,y,r){ball(x,y,r,'#fff3c4',COL.el);ctx.save();ctx.strokeStyle='#9a6a00';ctx.lineWidth=Math.max(1,r*.14);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();ctx.restore();}
 function label(s,x,y,size,color,align,weight){return drawChem(s,x,y,size||16,color||COL.txt,align,weight);}
 function pill(x,y,w,h,fill,stroke){ctx.save();ctx.fillStyle=fill;ctx.strokeStyle=stroke||'transparent';ctx.beginPath();ctx.roundRect(x,y,w,h,10);ctx.fill();if(stroke)ctx.stroke();ctx.restore();}
 
@@ -507,7 +507,7 @@ function drawCond(dt){
   const lit=sm.lit,fl=lit?.85+.15*Math.sin(T*20):0;
   if(lit){const g=ctx.createRadialGradient(480,120,5,480,120,90);g.addColorStop(0,'rgba(255,230,120,'+(.9*fl)+')');g.addColorStop(1,'rgba(255,230,120,0)');ctx.fillStyle=g;ctx.fillRect(380,30,200,180);}
   ball(480,120,28,lit?'#fff7c2':'#aab6be',lit?'#f2b425':'#5f717c');ctx.strokeStyle='#33414a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(470,128);ctx.lineTo(476,112);ctx.lineTo(484,128);ctx.lineTo(490,112);ctx.stroke();
-  label(lit?'Đèn sáng':'Đèn không sáng',480,176,16,lit?COL.el:COL.dim,'center','700');
+  label(lit?'Đèn sáng':'Đèn không sáng',480,176,16,lit?COL.hl:COL.dim,'center','700');
   // mẫu thật
   sampleCard(770,330,S4.sample==='solid'?'crystal':'liquid',S4.sample==='solid'?'#ffffff':'rgba(160,200,220,.18)',S4.sample==='solid'?'rắn, trắng':S4.sample==='melt'?'lỏng, không màu':'không màu');
   // hạt
